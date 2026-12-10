@@ -36,6 +36,35 @@ abstract class HYW_Widget_Base extends \Elementor\Widget_Base {
             'type' => \Elementor\Controls_Manager::COLOR,
             'selectors' => ['{{WRAPPER}} .hyw-widget' => 'background-color: {{VALUE}};'],
         ]);
+        $this->add_control('content_alignment', [
+            'label' => __('تراز محتوا و آیتم‌ها', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::CHOOSE,
+            'options' => [
+                'start' => ['title' => __('راست / ابتدا', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-right'],
+                'center' => ['title' => __('وسط', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-center'],
+                'end' => ['title' => __('چپ / انتها', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-left'],
+            ],
+            'selectors' => [
+                '{{WRAPPER}} .hyw-widget' => 'text-align: {{VALUE}};',
+                '{{WRAPPER}} .hyw-section-head' => 'justify-content: {{VALUE}};',
+                '{{WRAPPER}} .hyw-product-body, {{WRAPPER}} .hyw-post-body, {{WRAPPER}} .hyw-story, {{WRAPPER}} .hyw-brand' => 'align-items: {{VALUE}}; text-align: {{VALUE}};',
+                '{{WRAPPER}} .hyw-price, {{WRAPPER}} .hyw-buy-row, {{WRAPPER}} .hyw-carousel-controls, {{WRAPPER}} .hyw-hero-actions' => 'justify-content: {{VALUE}};',
+            ],
+        ]);
+        $this->add_control('layout_direction', [
+            'label' => __('جهت چیدمان المان‌ها', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'rtl' => __('راست‌چین به چپ (RTL)', 'hooshyar-woo-elements'),
+                'ltr' => __('چپ‌چین به راست (LTR)', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'rtl',
+            'description' => __('ترتیب آیتم‌ها و جهت متن را برای همین ابزارک تغییر می‌دهد.', 'hooshyar-woo-elements'),
+            'selectors' => [
+                '{{WRAPPER}} .hyw-widget' => 'direction: {{VALUE}} !important;',
+                '{{WRAPPER}} .hyw-carousel-track' => 'direction: {{VALUE}} !important;',
+            ],
+        ]);
         $this->register_font_controls('{{WRAPPER}} .hyw-widget');
         $this->add_control('carousel_control_background', [
             'label' => __('پس‌زمینه فلش‌های ناوبری', 'hooshyar-woo-elements'),

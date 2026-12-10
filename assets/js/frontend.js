@@ -449,6 +449,9 @@
             return;
         }
         var items = getCarouselItems(track);
+        var rtl = isRTL(track);
+        wrapper.classList.toggle('hyw-carousel--rtl', rtl);
+        wrapper.classList.toggle('hyw-carousel--ltr', !rtl);
         var visibleCount = getVisibleCount(track, items);
         var current = getCurrentIndex(track, items);
         updateCarouselEffect(wrapper, track, items);

@@ -110,7 +110,7 @@
     width: 82px;
     height: 82px;
     max-width: 100%;
-    margin: 0 auto;
+    margin: 0;
     padding: 3px;
     border: 2px solid var(--hyw-accent);
     border-radius: 50%;
@@ -349,6 +349,7 @@
 }
 .hyw-product-name {
     display: block;
+    width: 100%;
     overflow: hidden;
     color: inherit;
     font-size: 12px;
@@ -358,10 +359,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.hyw-product-rating { margin-top: 4px; }
+.hyw-product-rating { width: 100%; margin-top: 4px; }
 .hyw-product-rating .star-rating { float: none; margin: 0; color: #d49a29; font-size: 11px; }
 .hyw-price {
     display: flex;
+    width: 100%;
     align-items: center;
     flex-wrap: wrap;
     gap: 7px;
@@ -375,6 +377,7 @@
 .hyw-price ins { color: inherit; text-decoration: none; }
 .hyw-sale-countdown {
     display: flex;
+    width: 100%;
     align-items: center;
     flex-wrap: wrap;
     gap: 4px;
@@ -384,7 +387,7 @@
     line-height: 1.6;
 }
 .hyw-sale-countdown b { font-variant-numeric: tabular-nums; font-weight: 800; }
-.hyw-attributes { display: grid; gap: 6px; margin-top: 9px; }
+.hyw-attributes { display: grid; width: 100%; gap: 6px; margin-top: 9px; }
 .hyw-attribute {
     width: 100%;
     min-width: 0;
@@ -399,6 +402,7 @@
 }
 .hyw-buy-row {
     display: flex;
+    width: 100%;
     align-items: center;
     gap: 7px;
     margin-top: auto;
@@ -812,11 +816,11 @@
 }
 .hyw-post-body { display: flex; flex: 1 1 auto; flex-direction: column; align-items: flex-start; min-width: 0; padding: 17px; }
 .hyw-post-category { margin-bottom: 8px; color: var(--hyw-accent); font-size: 10px; font-weight: 800; text-decoration: none; }
-.hyw-post-meta { margin-bottom: 7px; color: #8a9098; font-size: 10px; line-height: 1.6; }
-.hyw-post-title { margin: 0; color: inherit; font-size: 16px; font-weight: 800; line-height: 1.65; }
+.hyw-post-meta { display: block; width: 100%; margin-bottom: 7px; color: #8a9098; font-size: 10px; line-height: 1.6; }
+.hyw-post-title { width: 100%; margin: 0; color: inherit; font-size: 16px; font-weight: 800; line-height: 1.65; }
 .hyw-post-title a { color: inherit; text-decoration: none; }
 .hyw-post-title a:hover { color: var(--hyw-accent); }
-.hyw-post-excerpt { display: -webkit-box; overflow: hidden; margin: 9px 0 12px; color: #777e87; font-size: 12px; line-height: 1.9; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.hyw-post-excerpt { display: -webkit-box; width: 100%; overflow: hidden; margin: 9px 0 12px; color: #777e87; font-size: 12px; line-height: 1.9; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .hyw-post-readmore { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 10px; color: #b2853f; font-size: 11px; font-weight: 750; text-decoration: none; }
 .hyw-post-readmore:hover { opacity: .72; }
 .hyw-layout-cards .hyw-post-body { justify-content: center; }
@@ -1138,3 +1142,7 @@
     .hyw-carousel[data-effect="depth"] .hyw-carousel-track > *,
     .hyw-carousel[data-effect="stack"] .hyw-carousel-track > * { transform: none !important; }
 }
+
+/* Keep carousel arrow glyphs consistent when an Elementor widget is switched to LTR. */
+.hyw-carousel--ltr .hyw-carousel-prev span,
+.hyw-carousel--ltr .hyw-carousel-next span { display: inline-block; transform: rotate(180deg); }

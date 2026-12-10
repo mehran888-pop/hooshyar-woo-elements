@@ -91,7 +91,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             'selectors' => ['{{WRAPPER}} .hyw-stories' => '--hyw-items: {{VALUE}};'],
         ]);
         $this->add_control('story_alignment', [
-            'label' => __('تراز استوری‌ها در چیدمان حلقه‌ای', 'hooshyar-woo-elements'),
+            'label' => __('تراز افقی استوری‌ها', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::CHOOSE,
             'options' => [
                 'flex-start' => ['title' => __('راست', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-right'],
@@ -99,7 +99,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
                 'flex-end' => ['title' => __('چپ', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-left'],
             ],
             'default' => 'center',
-            'selectors' => ['{{WRAPPER}} .hyw-layout-ring' => 'justify-content: {{VALUE}};'],
+            'selectors' => ['{{WRAPPER}} .hyw-stories' => 'justify-content: {{VALUE}};'],
         ]);
         $carousel_condition = ['story_layout_mode' => ['carousel', 'slider']];
         $this->add_carousel_effect_control($carousel_condition);
