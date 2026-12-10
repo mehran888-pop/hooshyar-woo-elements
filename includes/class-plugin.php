@@ -31,6 +31,7 @@ final class Plugin {
         // within both contexts so Elementor resolves widget dependencies safely.
         add_action('wp_enqueue_scripts', [Assets::class, 'register'], 1);
         add_action('admin_enqueue_scripts', [Assets::class, 'register'], 1);
+        add_action('login_enqueue_scripts', [Assets::class, 'register'], 1);
         add_action('elementor/elements/categories_registered', [$this, 'register_category']);
 
         if (did_action('elementor/init')) {
