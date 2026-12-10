@@ -31,15 +31,6 @@
     updateSaleTimers(document);
     window.setInterval(function () { updateSaleTimers(document); }, 1000);
 
-    function showNotice($card, message, isError) {
-        var $notice = $card.find('.hyw-feedback').first();
-        if (!$notice.length) {
-            $notice = $('<div class="hyw-load-error" role="status"></div>').appendTo($card);
-        }
-        $notice.text(message).toggleClass('is-error', !!isError).addClass('is-visible');
-        window.setTimeout(function () { $notice.removeClass('is-visible'); }, 3200);
-    }
-
     function getVariation($card) {
         var variations = [];
         try {
@@ -50,23 +41,99 @@
 
         var attributes = {};
         $card.find('.hyw-attribute').each(function () {
-            attributes[$(this).data('attribute')] = $(this).val();
+            attributes[$(this).attr('data-attribute')] = $(this).val();
         });
-        if (!Object.keys(attributes).length) {
+        var keys = Object.keys(attributes);
+        if (!keys.length) {
             return { id: 0, attributes: {} };
         }
-        if (Object.keys(attributes).some(function (key) { return !attributes[key]; })) {
+        if (keys.some(function (key) { return !attributes[key]; })) {
             return null;
         }
 
         var match = variations.find(function (variation) {
-            return Object.keys(variation.attributes).every(function (key) {
-                return !variation.attributes[key] || variation.attributes[key] === attributes[key];
+            var values = variation.attributes || {};
+            return keys.every(function (key) {
+                return !values[key] || values[key] === attributes[key];
             });
         });
-        return match && match.is_in_stock && match.is_purchasable
-            ? { id: match.variation_id, attributes: attributes }
+        return match
+            ? {
+                id: parseInt(match.variation_id, 10) || 0,
+                attributes: attributes,
+                price_html: match.price_html || '',
+                image: match.image || '',
+                is_available: !!(match.is_in_stock && match.is_purchasable)
+            }
             : null;
+    }
+
+    function showNotice($target, message, isError) {
+        var $notice = $target.find('.hyw-feedback').first();
+        if (!$notice.length) {
+            $notice = $('<div class="hyw-feedback" role="status" aria-live="polite"></div>').appendTo($target);
+        }
+        $notice.text(message).toggleClass('is-error', !!isError).addClass('is-visible');
+        window.setTimeout(function () { $notice.removeClass('is-visible'); }, 3200);
+    }
+
+    function sendAddToCart($button, $container, productId, quantity, variation) {
+        if (!config.ajaxUrl) {
+            showNotice($container, config.error || 'افزودن محصول انجام نشد. دوباره تلاش کنید.', true);
+            return;
+        }
+        $button.prop('disabled', true).addClass('is-loading');
+        $.post(config.ajaxUrl, {
+            action: 'hyw_add_to_cart',
+            nonce: config.nonce,
+            product_id: productId,
+            quantity: quantity,
+            variation_id: variation.id || 0,
+            variation: variation.attributes || {}
+        }).done(function (response) {
+            if (response && response.fragments) {
+                $.each(response.fragments, function (selector, html) {
+                    $(selector).replaceWith(html);
+                });
+                $(document.body).trigger('added_to_cart', [response.fragments, response.cart_hash, $button]);
+                showNotice($container, config.added || 'به سبد خرید اضافه شد', false);
+            } else if (response && response.success) {
+                showNotice($container, config.added || 'به سبد خرید اضافه شد', false);
+            } else {
+                var message = response && response.data && response.data.message;
+                showNotice($container, message || config.error || 'افزودن محصول انجام نشد. دوباره تلاش کنید.', true);
+            }
+        }).fail(function (xhr) {
+            var message = xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message;
+            showNotice($container, message || config.error || 'افزودن محصول انجام نشد. دوباره تلاش کنید.', true);
+        }).always(function () {
+            $button.prop('disabled', false).removeClass('is-loading');
+        });
+    }
+
+
+    function updateVariationDisplay($context) {
+        if (!$context || !$context.length) {
+            return;
+        }
+        var variation = getVariation($context);
+        var $price = $context.find('[data-price-wrap]').first();
+        var $image = $context.find('.hyw-product-image-primary, .hyw-quick-view-image').first();
+        if ($price.length) {
+            var defaultPrice = $price.attr('data-default-price') || '';
+            $price.html(variation && variation.price_html ? variation.price_html : defaultPrice);
+        }
+        if ($image.length) {
+            var defaultImage = $image.attr('data-default-src') || $image.attr('src') || '';
+            $image.attr('src', variation && variation.image ? variation.image : defaultImage);
+        }
+        var $stock = $context.find('.hyw-quick-view-stock').first();
+        if ($stock.length) {
+            var baseStock = $stock.attr('data-default-stock') || '';
+            var unavailable = !!(variation && !variation.is_available);
+            $stock.text(unavailable ? 'ترکیب انتخاب‌شده موجود نیست.' : baseStock)
+                .toggleClass('is-out-of-stock', unavailable || $stock.attr('data-in-stock') === '0');
+        }
     }
 
     $(document).on('click', '.hyw-qty-plus', function () {
@@ -86,52 +153,192 @@
         $button.attr('aria-pressed', $button.hasClass('is-active') ? 'true' : 'false');
     });
 
-    $(document).on('click', '.hyw-add-cart[data-hyw-add-to-cart]', function () {
+    $(document).on('change', '.hyw-attribute', function () {
+        updateVariationDisplay($(this).closest('.hyw-product, .hyw-quick-view-dialog'));
+    });
+
+    $(document).on('click', '.hyw-add-cart[data-hyw-add-to-cart], .hyw-quick-view-add-cart[data-hyw-add-to-cart]', function () {
         var $button = $(this);
-        var $card = $button.closest('.hyw-product');
-        var productId = parseInt($card.data('product-id'), 10);
-        var quantity = Math.max(1, parseInt($card.find('.hyw-qty-input').val(), 10) || 1);
+        var $context = $button.closest('.hyw-product, .hyw-quick-view-dialog');
+        var productId = parseInt($context.attr('data-product-id'), 10) || 0;
+        var quantity = Math.max(1, parseInt($context.find('.hyw-qty-input').val(), 10) || 1);
+        var isVariable = String($context.attr('data-variable')) === '1';
         var variation = { id: 0, attributes: {} };
 
-        if ($card.data('variable')) {
-            variation = getVariation($card);
-            if (!variation) {
-                showNotice($card, config.choose || 'ابتدا ویژگی‌های محصول را انتخاب کنید.', true);
+        if (isVariable) {
+            variation = getVariation($context);
+            if (!variation || !variation.id) {
+                showNotice($context, config.choose || 'ابتدا ویژگی‌های محصول را انتخاب کنید.', true);
+                return;
+            }
+            if (!variation.is_available) {
+                showNotice($context, 'ترکیب انتخاب‌شده در حال حاضر قابل خرید نیست.', true);
                 return;
             }
         }
-        if (!config.ajaxUrl) {
-            showNotice($card, config.error || 'افزودن محصول انجام نشد. دوباره تلاش کنید.', true);
+        if (!productId) {
+            showNotice($context, config.error || 'افزودن محصول انجام نشد. دوباره تلاش کنید.', true);
             return;
         }
+        sendAddToCart($button, $context, productId, quantity, variation);
+    });
 
-        $button.prop('disabled', true).addClass('is-loading');
-        $.post(config.ajaxUrl, {
-            action: 'hyw_add_to_cart',
-            nonce: config.nonce,
-            product_id: productId,
-            quantity: quantity,
-            variation_id: variation.id,
-            variation: variation.attributes
-        }).done(function (response) {
-            if (response && response.fragments) {
-                $.each(response.fragments, function (selector, html) {
-                    $(selector).replaceWith(html);
-                });
-                $(document.body).trigger('added_to_cart', [response.fragments, response.cart_hash, $button]);
-                showNotice($card, config.added || 'به سبد خرید اضافه شد', false);
-            } else if (response && response.success) {
-                showNotice($card, config.added || 'به سبد خرید اضافه شد', false);
-            } else {
-                var message = response && response.data && response.data.message;
-                showNotice($card, message || config.error || 'افزودن محصول انجام نشد. دوباره تلاش کنید.', true);
-            }
-        }).fail(function (xhr) {
-            var message = xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message;
-            showNotice($card, message || config.error || 'افزودن محصول انجام نشد. دوباره تلاش کنید.', true);
-        }).always(function () {
-            $button.prop('disabled', false).removeClass('is-loading');
+    function closeQuickView() {
+        var $modal = $('.hyw-quick-view-modal').last();
+        var trigger = $modal.data('hyw-trigger');
+        $('.hyw-quick-view-modal').remove();
+        $(document).off('.hywquickview');
+        if (trigger) {
+            $(trigger).attr('aria-expanded', 'false');
+        }
+        if (!$('.hyw-story-modal').length) {
+            $('body').removeClass('hyw-modal-open');
+        }
+        if (trigger && document.documentElement.contains(trigger)) {
+            trigger.focus();
+        }
+    }
+
+    function openQuickView($trigger) {
+        var $card = $trigger.closest('.hyw-product');
+        var data = {};
+        try {
+            data = JSON.parse($card.find('.hyw-product-quick-data').first().text() || '{}');
+        } catch (error) {
+            data = {};
+        }
+        if (!data.product_id) {
+            return;
+        }
+        var variations = [];
+        try {
+            variations = JSON.parse($card.attr('data-variations') || '[]');
+        } catch (error) {
+            variations = [];
+        }
+
+        closeQuickView();
+        var layout = data.layout === 'stacked' ? 'stacked' : 'split';
+        var $modal = $('<div class="hyw-quick-view-modal"><section class="hyw-quick-view-dialog"><button type="button" class="hyw-quick-view-close" aria-label="بستن">×</button><div class="hyw-quick-view-media"><img class="hyw-quick-view-image" alt=""></div><div class="hyw-quick-view-body"><h2 class="hyw-quick-view-title"></h2><div class="hyw-price" data-price-wrap></div><div class="hyw-quick-view-description"></div><dl class="hyw-quick-view-specs"></dl><div class="hyw-quick-view-attributes hyw-attributes"></div><p class="hyw-quick-view-stock" aria-live="polite"></p><div class="hyw-quick-view-actions"></div><div class="hyw-feedback" role="status" aria-live="polite"></div></div></section></div>');
+        var $dialog = $modal.find('.hyw-quick-view-dialog');
+        var cardStyle = window.getComputedStyle($card[0]);
+        var accent = cardStyle.getPropertyValue('--hyw-accent').trim();
+        $dialog.css({ fontFamily: cardStyle.fontFamily, color: cardStyle.color });
+        if (accent) {
+            $dialog[0].style.setProperty('--hyw-accent', accent);
+        }
+        $dialog.addClass('hyw-quick-view-layout-' + layout)
+            .attr({
+                role: 'dialog',
+                'aria-modal': 'true',
+                'aria-label': data.title || 'مشاهده سریع محصول',
+                'data-product-id': data.product_id,
+                'data-variable': data.is_variable ? '1' : '0',
+                'data-variations': JSON.stringify(variations)
+            });
+        $modal.data('hyw-trigger', $trigger[0]);
+        $trigger.attr('aria-expanded', 'true');
+        $modal.find('.hyw-quick-view-image').attr({
+            src: data.image || '',
+            alt: data.title || '',
+            'data-default-src': data.image || ''
         });
+        $modal.find('.hyw-quick-view-title').text(data.title || '');
+        var $price = $modal.find('[data-price-wrap]');
+        $price.attr('data-default-price', data.price_html || '').html(data.price_html || '');
+
+        var $description = $modal.find('.hyw-quick-view-description');
+        if (data.description) {
+            $description.html(data.description);
+        } else {
+            $description.remove();
+        }
+
+        var $specs = $modal.find('.hyw-quick-view-specs');
+        (data.specs || []).forEach(function (spec) {
+            var $row = $('<div class="hyw-quick-view-spec"></div>');
+            $('<dt></dt>').text(spec.label || '').appendTo($row);
+            $('<dd></dd>').text(spec.value || '').appendTo($row);
+            $row.appendTo($specs);
+        });
+        if (!$specs.children().length) {
+            $specs.remove();
+        }
+
+        var $attributes = $modal.find('.hyw-quick-view-attributes');
+        (data.attributes || []).forEach(function (attribute, index) {
+            var $label = $('<label class="hyw-quick-view-attribute"></label>').text(attribute.label || 'ویژگی');
+            var $select = $('<select class="hyw-attribute"></select>')
+                .attr('data-attribute', attribute.name || '')
+                .attr('aria-label', attribute.label || 'ویژگی')
+                .attr('id', 'hyw-quick-view-attribute-' + data.product_id + '-' + index);
+            $('<option></option>').val('').text('انتخاب ' + (attribute.label || 'ویژگی')).appendTo($select);
+            (attribute.options || []).forEach(function (option) {
+                $('<option></option>').val(option.value).text(option.label || option.value).appendTo($select);
+            });
+            $label.attr('for', $select.attr('id'));
+            $attributes.append($label, $select);
+        });
+        if (!$attributes.children().length) {
+            $attributes.remove();
+        }
+
+        var $stock = $modal.find('.hyw-quick-view-stock');
+        $stock.text(data.stock_text || '')
+            .attr('data-default-stock', data.stock_text || '')
+            .attr('data-in-stock', data.in_stock ? '1' : '0')
+            .toggleClass('is-out-of-stock', !data.in_stock);
+        var $actions = $modal.find('.hyw-quick-view-actions');
+        var canAddToCart = data.is_purchasable && data.in_stock && !data.is_external && !data.is_grouped;
+        if (canAddToCart && (!data.is_variable || (data.attributes || []).length)) {
+            var $quantity = $('<div class="hyw-qty"><button type="button" class="hyw-qty-minus" aria-label="کاهش تعداد">−</button><input type="number" class="hyw-qty-input" min="1" value="1" inputmode="numeric" aria-label="تعداد"><button type="button" class="hyw-qty-plus" aria-label="افزایش تعداد">+</button></div>');
+            var $addButton = $('<button type="button" class="hyw-add-cart hyw-quick-view-add-cart" data-hyw-add-to-cart></button>');
+            $addButton.append('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>');
+            $('<span></span>').text(data.button_text || 'افزودن به سبد خرید').appendTo($addButton);
+            $actions.append($quantity, $addButton);
+        } else if ((data.is_external || data.is_grouped) && data.in_stock && data.is_purchasable) {
+            $('<a class="hyw-quick-view-buy-link"></a>').attr('href', data.buy_url || data.url || '#').text(data.product_link_text || 'مشاهده محصول و خرید').appendTo($actions);
+        } else {
+            $('<span class="hyw-quick-view-unavailable"></span>').text(data.in_stock ? 'این محصول در حال حاضر قابل خرید نیست.' : 'این محصول ناموجود است.').appendTo($actions);
+        }
+
+        $('<a class="hyw-quick-view-product-link"></a>')
+            .attr('href', data.url || '#')
+            .text(data.product_link_text || 'مشاهده صفحه محصول')
+            .appendTo($modal.find('.hyw-quick-view-body'));
+        $('body').append($modal).addClass('hyw-modal-open');
+        $modal.find('.hyw-quick-view-close').trigger('focus');
+        $modal.on('click', '.hyw-quick-view-close', closeQuickView);
+        $modal.on('click', function (event) {
+            if (event.target === this) {
+                closeQuickView();
+            }
+        });
+        $(document).on('keydown.hywquickview', function (event) {
+            if (event.key === 'Escape') {
+                closeQuickView();
+                return;
+            }
+            if (event.key === 'Tab') {
+                var $focusable = $modal.find('button:not(:disabled), a[href], select, input').filter(':visible');
+                if (!$focusable.length) {
+                    return;
+                }
+                var first = $focusable[0];
+                var last = $focusable[$focusable.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
+        });
+    }
+
+    $(document).on('click', '[data-hyw-quick-view]', function () {
+        openQuickView($(this));
     });
 
     $(document).on('click', '.hyw-load-more', function () {
@@ -680,17 +887,33 @@
     registerElementorHook();
     $(window).on('elementor/frontend/init', registerElementorHook);
 
-    // Lightweight shared viewer for category stories.
+    // Instagram-like category story viewer. Each category contributes one slide per newest product.
+    var activeStoryTimer = null;
+
     function closeStory() {
+        if (activeStoryTimer) {
+            window.clearTimeout(activeStoryTimer);
+            activeStoryTimer = null;
+        }
+        var $modal = $('.hyw-story-modal').last();
+        var trigger = $modal.data('hyw-trigger');
         $('.hyw-story-modal').remove();
-        $('body').removeClass('hyw-modal-open');
         $(document).off('.hywstory');
+        if (trigger) {
+            $(trigger).attr('aria-expanded', 'false');
+        }
+        if (!$('.hyw-quick-view-modal').length) {
+            $('body').removeClass('hyw-modal-open');
+        }
+        if (trigger && document.documentElement.contains(trigger)) {
+            trigger.focus();
+        }
     }
 
     function openStory($widget, requestedIndex) {
         var stories = [];
         try {
-            stories = JSON.parse($widget.find('.hyw-story-data').text());
+            stories = JSON.parse($widget.find('.hyw-story-data').first().text() || '[]');
         } catch (error) {
             stories = [];
         }
@@ -698,28 +921,92 @@
             return;
         }
 
-        var index = (requestedIndex + stories.length) % stories.length;
-        closeStory();
-        var $modal = $('<div class="hyw-story-modal" role="dialog" aria-modal="true" aria-label="داستان دسته‌بندی"><div class="hyw-story-progress"></div><button type="button" class="hyw-story-close" aria-label="بستن">×</button><button type="button" class="hyw-story-prev" aria-label="قبلی">‹</button><div class="hyw-story-content"><img alt=""><strong></strong><a></a></div><button type="button" class="hyw-story-next" aria-label="بعدی">›</button></div>');
-
-        function showStory(nextIndex) {
-            index = (nextIndex + stories.length) % stories.length;
-            var story = stories[index];
-            $modal.find('img').attr({ src: story.image, alt: story.title });
-            $modal.find('strong').text(story.title);
-            $modal.find('.hyw-story-content a').attr('href', story.url).text(story.link_text || 'مشاهده محصولات');
-            $modal.find('.hyw-story-progress').html(stories.map(function (unused, itemIndex) {
-                var state = itemIndex < index ? 'done' : (itemIndex === index ? 'current' : '');
-                return '<i class="' + state + '"></i>';
-            }).join(''));
+        var slides = [];
+        stories.forEach(function (story, categoryIndex) {
+            var products = Array.isArray(story.products) ? story.products : [];
+            if (!products.length) {
+                slides.push({ story: story, product: null, categoryIndex: categoryIndex, productIndex: 0, productCount: 1 });
+                return;
+            }
+            products.forEach(function (product, productIndex) {
+                slides.push({
+                    story: story,
+                    product: product,
+                    categoryIndex: categoryIndex,
+                    productIndex: productIndex,
+                    productCount: products.length
+                });
+            });
+        });
+        if (!slides.length) {
+            return;
         }
 
-        showStory(index);
+        var categoryIndex = Math.max(0, Math.min(stories.length - 1, parseInt(requestedIndex, 10) || 0));
+        var initialIndex = slides.findIndex(function (slide) { return slide.categoryIndex === categoryIndex; });
+        var index = initialIndex < 0 ? 0 : initialIndex;
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var autoplay = String($widget.attr('data-story-autoplay')) === '1' && !reducedMotion;
+        var duration = Math.max(2, Math.min(15, parseInt($widget.attr('data-story-duration'), 10) || 5)) * 1000;
+        var trigger = $widget.find('.hyw-story').get(categoryIndex);
+        closeStory();
+        closeQuickView();
+
+        var $modal = $('<div class="hyw-story-modal" role="dialog" aria-modal="true" aria-label="داستان دسته‌بندی"><div class="hyw-story-progress" aria-hidden="true"></div><button type="button" class="hyw-story-close" aria-label="بستن">×</button><button type="button" class="hyw-story-prev" aria-label="قبلی">‹</button><div class="hyw-story-content"><img class="hyw-story-image" alt=""><div class="hyw-story-product-panel"><span class="hyw-story-category"></span><strong class="hyw-story-product-title"></strong><span class="hyw-story-product-price"></span><p class="hyw-story-product-description"></p><a class="hyw-story-product-link"></a></div></div><button type="button" class="hyw-story-next" aria-label="بعدی">›</button></div>');
+        $modal.toggleClass('is-autoplay', autoplay);
+        $modal.data('hyw-trigger', trigger);
+        if (trigger) {
+            $(trigger).attr('aria-expanded', 'true');
+        }
+
+        function showSlide(nextIndex) {
+            if (activeStoryTimer) {
+                window.clearTimeout(activeStoryTimer);
+                activeStoryTimer = null;
+            }
+            index = ((nextIndex % slides.length) + slides.length) % slides.length;
+            var slide = slides[index];
+            var story = slide.story;
+            var product = slide.product;
+            var image = product && product.image ? product.image : story.image;
+            var title = product && product.title ? product.title : story.title;
+            var $content = $modal.find('.hyw-story-content');
+            $content.toggleClass('has-product', !!product);
+            $modal.find('.hyw-story-image').attr({ src: image || '', alt: title || '' });
+            $modal.find('.hyw-story-category').text(story.title || '');
+            $modal.find('.hyw-story-product-title').text(product ? (product.title || '') : story.title || '').toggle(!!product);
+            $modal.find('.hyw-story-product-price').text(product && product.price ? product.price : '').toggle(!!(product && product.price));
+            $modal.find('.hyw-story-product-description').text(product && product.description ? product.description : '').toggle(!!(product && product.description));
+            var $link = $modal.find('.hyw-story-product-link');
+            $link.attr('href', product && product.url ? product.url : (story.url || '#'))
+                .text(story.link_text || 'مشاهده محصولات')
+                .toggle(!!(product || story.url));
+
+            var categorySlides = slides.filter(function (item) { return item.categoryIndex === slide.categoryIndex; });
+            var durationStyle = autoplay ? ' style="--hyw-story-duration:' + duration + 'ms"' : '';
+            $modal.find('.hyw-story-progress').html(categorySlides.map(function (item) {
+                var state = item.productIndex < slide.productIndex ? 'done' : (item.productIndex === slide.productIndex ? 'current' : '');
+                return '<i class="' + state + '"' + (state === 'current' ? durationStyle : '') + '></i>';
+            }).join(''));
+
+            if (autoplay) {
+                activeStoryTimer = window.setTimeout(function () { showSlide(index + 1); }, duration);
+            }
+        }
+
+        showSlide(index);
         $('body').append($modal).addClass('hyw-modal-open');
         $modal.find('.hyw-story-close').trigger('focus');
         $modal.on('click', '.hyw-story-close', closeStory);
-        $modal.on('click', '.hyw-story-prev', function () { showStory(index - 1); });
-        $modal.on('click', '.hyw-story-next', function () { showStory(index + 1); });
+        $modal.on('click', '.hyw-story-prev', function () { showSlide(index - 1); });
+        $modal.on('click', '.hyw-story-next', function () { showSlide(index + 1); });
+        $modal.on('click', '.hyw-story-content', function (event) {
+            if ($(event.target).closest('a').length) {
+                return;
+            }
+            var rect = this.getBoundingClientRect();
+            showSlide(index + (event.clientX - rect.left >= rect.width / 2 ? 1 : -1));
+        });
         $modal.on('click', function (event) {
             if (event.target === this) {
                 closeStory();
@@ -729,9 +1016,9 @@
             if (event.key === 'Escape') {
                 closeStory();
             } else if (event.key === 'ArrowLeft') {
-                showStory(index + 1);
+                showSlide(index + 1);
             } else if (event.key === 'ArrowRight') {
-                showStory(index - 1);
+                showSlide(index - 1);
             }
         });
     }

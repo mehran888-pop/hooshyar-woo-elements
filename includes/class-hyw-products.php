@@ -162,6 +162,54 @@ class HYW_Products_Widget extends HYW_Widget_Base {
             'return_value' => 'yes',
             'default' => 'yes',
         ]);
+        $this->add_control('show_hover_image', [
+            'label' => __('تعویض به تصویر دوم هنگام هاور', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SWITCHER,
+            'return_value' => 'yes',
+            'default' => 'yes',
+            'condition' => ['show_image' => 'yes'],
+        ]);
+        $this->add_control('show_quick_view', [
+            'label' => __('نمایش دکمه مشاهده سریع و خرید پاپ‌آپی', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SWITCHER,
+            'return_value' => 'yes',
+            'default' => 'yes',
+            'condition' => ['show_image' => 'yes'],
+        ]);
+        $this->add_control('quick_view_button_style', [
+            'label' => __('نمایش دکمه مشاهده سریع', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'icon' => __('فقط آیکن', 'hooshyar-woo-elements'),
+                'text' => __('فقط متن', 'hooshyar-woo-elements'),
+                'both' => __('آیکن و متن', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'icon',
+            'condition' => ['show_quick_view' => 'yes'],
+        ]);
+        $this->add_control('quick_view_button_text', [
+            'label' => __('متن دکمه مشاهده سریع', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::TEXT,
+            'default' => __('مشاهده سریع', 'hooshyar-woo-elements'),
+            'condition' => [
+                'show_quick_view' => 'yes',
+                'quick_view_button_style' => ['text', 'both'],
+            ],
+        ]);
+        $this->add_control('quick_view_show_description', [
+            'label' => __('نمایش توضیحات در پاپ‌آپ', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SWITCHER,
+            'return_value' => 'yes',
+            'default' => 'yes',
+            'condition' => ['show_quick_view' => 'yes'],
+        ]);
+        $this->add_control('quick_view_show_attributes', [
+            'label' => __('نمایش مشخصات محصول در پاپ‌آپ', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SWITCHER,
+            'return_value' => 'yes',
+            'default' => 'yes',
+            'condition' => ['show_quick_view' => 'yes'],
+        ]);
         $this->add_control('show_variations', [
             'label' => __('نمایش انتخاب ویژگی محصول متغیر', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::SWITCHER,
@@ -310,6 +358,16 @@ class HYW_Products_Widget extends HYW_Widget_Base {
             ],
             'default' => 'classic',
             'render_type' => 'template',
+        ]);
+        $this->add_control('quick_view_layout', [
+            'label' => __('چیدمان پاپ‌آپ مشاهده سریع', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'split' => __('تصویر و مشخصات کنار هم', 'hooshyar-woo-elements'),
+                'stacked' => __('تصویر بالا و مشخصات پایین', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'split',
+            'condition' => ['show_quick_view' => 'yes'],
         ]);
         $this->add_control('card_3d_tilt', [
             'label' => __('زاویه چرخش کارت سه‌بعدی', 'hooshyar-woo-elements'),
@@ -667,30 +725,117 @@ class HYW_Products_Widget extends HYW_Widget_Base {
         $show_rating = ($settings['show_rating'] ?? '') === 'yes';
         $show_sale_badge = ($settings['show_sale_badge'] ?? 'yes') === 'yes';
         $show_favorite = ($settings['show_favorite'] ?? 'yes') === 'yes';
+        $show_hover_image = $show_image && ($settings['show_hover_image'] ?? 'yes') === 'yes';
+        $show_quick_view = $show_image && ($settings['show_quick_view'] ?? 'yes') === 'yes';
         $show_variations = ($settings['show_variations'] ?? 'yes') === 'yes';
         $show_quantity = ($settings['show_quantity'] ?? 'yes') === 'yes';
         $show_cart_button = ($settings['show_cart_button'] ?? 'yes') === 'yes';
         $show_sale_timer = ($settings['show_sale_timer'] ?? 'yes') === 'yes';
+        $quick_view_show_description = ($settings['quick_view_show_description'] ?? 'yes') === 'yes';
+        $quick_view_show_attributes = ($settings['quick_view_show_attributes'] ?? 'yes') === 'yes';
         $available = $product->is_purchasable() && $product->is_in_stock();
         $link_button = $product->is_type('external') || $product->is_type('grouped') || ($is_variable && !$show_variations);
 
-        $image = $product->get_image_id() ? wp_get_attachment_image_url($product->get_image_id(), 'woocommerce_thumbnail') : false;
+        $image_id = (int) $product->get_image_id();
+        $image = $image_id ? wp_get_attachment_image_url($image_id, 'woocommerce_thumbnail') : false;
         if (!$image) {
             $image = wc_placeholder_img_src('woocommerce_thumbnail');
         }
+        $quick_view_image = $image_id ? wp_get_attachment_image_url($image_id, 'large') : false;
+        if (!$quick_view_image) {
+            $quick_view_image = $image;
+        }
+        $hover_image = false;
+        if ($show_hover_image) {
+            $gallery_image_ids = $product->get_gallery_image_ids();
+            if (!empty($gallery_image_ids[0])) {
+                $hover_image = wp_get_attachment_image_url((int) $gallery_image_ids[0], 'woocommerce_thumbnail');
+            }
+        }
 
+        $variation_attributes = $is_variable ? $product->get_variation_attributes() : [];
         $variations = [];
-        if ($is_variable && $show_variations) {
+        if ($is_variable && ($show_variations || $show_quick_view)) {
             foreach ($product->get_available_variations() as $variation) {
+                $variation_image = !empty($variation['image']['src']) ? $variation['image']['src'] : '';
                 $variations[] = [
                     'variation_id' => (int) $variation['variation_id'],
                     'attributes' => $variation['attributes'],
                     'is_in_stock' => (bool) $variation['is_in_stock'],
                     'is_purchasable' => (bool) $variation['is_purchasable'],
-                    'price_html' => $variation['price_html'],
+                    'price_html' => wp_kses_post($variation['price_html']),
+                    'image' => $variation_image,
                 ];
             }
         }
+
+        $quick_view_options = [];
+        if ($show_quick_view && $is_variable) {
+            foreach ($variation_attributes as $attribute_name => $options) {
+                $formatted_options = [];
+                foreach ($options as $option) {
+                    $term = taxonomy_exists($attribute_name) ? get_term_by('slug', $option, $attribute_name) : false;
+                    $formatted_options[] = [
+                        'value' => (string) $option,
+                        'label' => $term && !is_wp_error($term) ? $term->name : (string) $option,
+                    ];
+                }
+                $quick_view_options[] = [
+                    'name' => 'attribute_' . sanitize_title($attribute_name),
+                    'label' => wc_attribute_label($attribute_name),
+                    'options' => $formatted_options,
+                ];
+            }
+        }
+
+        $quick_view_specs = [];
+        if ($show_quick_view && $quick_view_show_attributes) {
+            if ($product->get_sku()) {
+                $quick_view_specs[] = [
+                    'label' => __('شناسه محصول', 'hooshyar-woo-elements'),
+                    'value' => $product->get_sku(),
+                ];
+            }
+            foreach ($product->get_attributes() as $attribute) {
+                if (method_exists($attribute, 'get_visible') && !$attribute->get_visible()) {
+                    continue;
+                }
+                $attribute_name = $attribute->get_name();
+                $attribute_value = trim(wp_strip_all_tags($product->get_attribute($attribute_name)));
+                if ($attribute_value !== '') {
+                    $quick_view_specs[] = [
+                        'label' => wc_attribute_label($attribute_name),
+                        'value' => $attribute_value,
+                    ];
+                }
+            }
+        }
+        $price_html = wp_kses_post($product->get_price_html());
+        $short_description = $show_quick_view && $quick_view_show_description ? wp_kses_post($product->get_short_description()) : '';
+        $quick_view_layout = $settings['quick_view_layout'] ?? 'split';
+        if (!in_array($quick_view_layout, ['split', 'stacked'], true)) {
+            $quick_view_layout = 'split';
+        }
+        $quick_view_data = [
+            'product_id' => (int) $id,
+            'title' => $product->get_name(),
+            'url' => get_permalink($id),
+            'buy_url' => esc_url_raw($product->is_type('external') ? $product->get_product_url() : get_permalink($id)),
+            'image' => $quick_view_image,
+            'price_html' => $price_html,
+            'description' => $short_description,
+            'specs' => $quick_view_specs,
+            'attributes' => $quick_view_options,
+            'is_variable' => $is_variable,
+            'is_purchasable' => $product->is_purchasable(),
+            'in_stock' => $product->is_in_stock(),
+            'is_external' => $product->is_type('external'),
+            'is_grouped' => $product->is_type('grouped'),
+            'layout' => $quick_view_layout,
+            'button_text' => __('افزودن به سبد خرید', 'hooshyar-woo-elements'),
+            'product_link_text' => __('مشاهده صفحه محصول', 'hooshyar-woo-elements'),
+            'stock_text' => $product->is_in_stock() ? __('موجود', 'hooshyar-woo-elements') : __('ناموجود', 'hooshyar-woo-elements'),
+        ];
 
         $card_template = $settings['card_template'] ?? 'classic';
         if (!in_array($card_template, ['classic', 'minimal', 'horizontal', '3d', 'premium', 'overlay'], true)) {
@@ -698,7 +843,15 @@ class HYW_Products_Widget extends HYW_Widget_Base {
         }
         echo '<article class="hyw-product hyw-product--' . esc_attr($card_template) . '" role="listitem" data-product-id="' . esc_attr($id) . '" data-variable="' . ($is_variable ? '1' : '0') . '" data-variations="' . esc_attr(wp_json_encode($variations, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)) . '">';
         if ($show_image) {
-            echo '<div class="hyw-product-image"><a href="' . esc_url(get_permalink($id)) . '"><img loading="lazy" decoding="async" src="' . esc_url($image) . '" alt="' . esc_attr($product->get_name()) . '"></a>';
+            $image_classes = 'hyw-product-image';
+            if ($hover_image) {
+                $image_classes .= ' has-hover-image';
+            }
+            echo '<div class="' . esc_attr($image_classes) . '"><a href="' . esc_url(get_permalink($id)) . '"><img class="hyw-product-image-primary" loading="lazy" decoding="async" src="' . esc_url($image) . '" data-default-src="' . esc_url($image) . '" alt="' . esc_attr($product->get_name()) . '">';
+            if ($hover_image) {
+                echo '<img class="hyw-product-image-secondary" loading="lazy" decoding="async" src="' . esc_url($hover_image) . '" alt="" aria-hidden="true">';
+            }
+            echo '</a>';
             if ($show_sale_badge && $product->is_on_sale()) {
                 $regular = (float) $product->get_regular_price();
                 $sale = (float) $product->get_sale_price();
@@ -714,6 +867,24 @@ class HYW_Products_Widget extends HYW_Widget_Base {
             if ($show_favorite) {
                 echo '<button class="hyw-fav" type="button" aria-label="' . esc_attr__('افزودن به علاقه‌مندی‌ها', 'hooshyar-woo-elements') . '">♡</button>';
             }
+            if ($show_quick_view) {
+                $quick_view_style = $settings['quick_view_button_style'] ?? 'icon';
+                if (!in_array($quick_view_style, ['icon', 'text', 'both'], true)) {
+                    $quick_view_style = 'icon';
+                }
+                $quick_view_button_text = trim((string) ($settings['quick_view_button_text'] ?? __('مشاهده سریع', 'hooshyar-woo-elements')));
+                if ($quick_view_button_text === '') {
+                    $quick_view_button_text = __('مشاهده سریع', 'hooshyar-woo-elements');
+                }
+                echo '<button type="button" class="hyw-quick-view-button hyw-quick-view-button--' . esc_attr($quick_view_style) . '" data-hyw-quick-view aria-label="' . esc_attr($quick_view_button_text) . '" title="' . esc_attr($quick_view_button_text) . '" aria-haspopup="dialog">';
+                if ($quick_view_style !== 'text') {
+                    echo '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"></circle><path d="m16 16 4.5 4.5M10.8 7.5v6.6M7.5 10.8h6.6"></path></svg>';
+                }
+                if ($quick_view_style !== 'icon') {
+                    echo '<span>' . esc_html($quick_view_button_text) . '</span>';
+                }
+                echo '</button>';
+            }
             echo '</div>';
         }
 
@@ -727,7 +898,7 @@ class HYW_Products_Widget extends HYW_Widget_Base {
                 echo '<div class="hyw-product-rating">' . wp_kses_post(wc_get_rating_html($product->get_average_rating(), $product->get_rating_count())) . '</div>';
             }
             if ($show_price) {
-                echo '<div class="hyw-price" data-price-wrap>' . wp_kses_post($product->get_price_html()) . '</div>';
+                echo '<div class="hyw-price" data-price-wrap data-default-price="' . esc_attr($price_html) . '">' . $price_html . '</div>';
             }
 
             if ($show_sale_timer && $product->is_on_sale()) {
@@ -742,7 +913,7 @@ class HYW_Products_Widget extends HYW_Widget_Base {
             }
 
             if ($is_variable && $show_variations) {
-                $attributes = $product->get_variation_attributes();
+                $attributes = $variation_attributes;
                 if ($attributes) {
                     echo '<div class="hyw-attributes">';
                     foreach ($attributes as $attribute_name => $options) {
@@ -778,6 +949,9 @@ class HYW_Products_Widget extends HYW_Widget_Base {
                 echo '</div>';
             }
             echo '<div class="hyw-feedback" aria-live="polite"></div></div>';
+        }
+        if ($show_quick_view) {
+            echo '<script type="application/json" class="hyw-product-quick-data">' . wp_json_encode($quick_view_data, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . '</script>';
         }
         echo '</article>';
     }

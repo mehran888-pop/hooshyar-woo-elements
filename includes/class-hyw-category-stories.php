@@ -48,11 +48,48 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             'return_value' => 'yes',
             'default' => 'yes',
         ]);
+        $this->add_control('story_content_mode', [
+            'label' => __('محتوای داخل استوری', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'latest_products' => __('محصولات جدید هر دسته (استوری اینستاگرامی)', 'hooshyar-woo-elements'),
+                'category_cover' => __('تصویر دسته‌بندی و لینک مشاهده', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'latest_products',
+            'render_type' => 'template',
+        ]);
+        $this->add_control('story_product_limit', [
+            'label' => __('تعداد محصولات جدید در هر دسته', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'min' => 1,
+            'max' => 12,
+            'default' => 5,
+            'condition' => ['story_content_mode' => 'latest_products'],
+        ]);
+        $this->add_control('story_autoplay', [
+            'label' => __('پخش خودکار اسلایدهای استوری', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SWITCHER,
+            'return_value' => 'yes',
+            'default' => 'yes',
+            'condition' => ['story_content_mode' => 'latest_products'],
+        ]);
+        $this->add_control('story_duration', [
+            'label' => __('زمان نمایش هر محصول (ثانیه)', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'min' => 2,
+            'max' => 15,
+            'default' => 5,
+            'condition' => [
+                'story_content_mode' => 'latest_products',
+                'story_autoplay' => 'yes',
+            ],
+        ]);
         $this->add_control('image_size', [
-            'label' => __('اندازه تصویر', 'hooshyar-woo-elements'),
+            'label' => __('اندازه تصویر دسته', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::SELECT,
             'options' => ['thumbnail' => __('کوچک', 'hooshyar-woo-elements'), 'medium' => __('متوسط', 'hooshyar-woo-elements'), 'large' => __('بزرگ', 'hooshyar-woo-elements')],
             'default' => 'medium',
+            'condition' => ['story_content_mode' => 'category_cover'],
         ]);
         $this->add_control('show_title', [
             'label' => __('نمایش نام دسته‌بندی', 'hooshyar-woo-elements'),
@@ -64,6 +101,13 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             'label' => __('متن دکمه مشاهده دسته', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::TEXT,
             'default' => __('مشاهده محصولات', 'hooshyar-woo-elements'),
+            'condition' => ['story_content_mode' => 'category_cover'],
+        ]);
+        $this->add_control('story_product_link_text', [
+            'label' => __('متن لینک خرید در استوری محصول', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::TEXT,
+            'default' => __('مشاهده و خرید', 'hooshyar-woo-elements'),
+            'condition' => ['story_content_mode' => 'latest_products'],
         ]);
         $this->end_controls_section();
 
@@ -234,6 +278,21 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         if (!in_array($layout, ['ring', 'carousel', 'slider'], true)) {
             $layout = 'ring';
         }
+        $story_content_mode = $settings['story_content_mode'] ?? 'latest_products';
+        if (!in_array($story_content_mode, ['latest_products', 'category_cover'], true)) {
+            $story_content_mode = 'latest_products';
+        }
+        $story_product_limit = max(1, min(12, (int) ($settings['story_product_limit'] ?? 5)));
+        $story_autoplay = ($settings['story_autoplay'] ?? 'yes') === 'yes';
+        $story_duration = max(2, min(15, (int) ($settings['story_duration'] ?? 5)));
+        $story_link_text = trim((string) ($settings['story_link_text'] ?? __('مشاهده محصولات', 'hooshyar-woo-elements')));
+        $story_product_link_text = trim((string) ($settings['story_product_link_text'] ?? __('مشاهده و خرید', 'hooshyar-woo-elements')));
+        if ($story_link_text === '') {
+            $story_link_text = __('مشاهده محصولات', 'hooshyar-woo-elements');
+        }
+        if ($story_product_link_text === '') {
+            $story_product_link_text = __('مشاهده و خرید', 'hooshyar-woo-elements');
+        }
 
         $args = [
             'taxonomy' => 'product_cat',
@@ -252,10 +311,13 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             return;
         }
 
-        echo '<div class="hyw-widget hyw-story-widget ' . esc_attr($this->get_widget_layout_classes($settings)) . '">';
-        $this->render_heading($settings, __('دسته‌بندی‌های محبوب', 'hooshyar-woo-elements'));
-
         $stories = [];
+        $story_alignments = [
+            'flex-start' => 'start',
+            'center' => 'center',
+            'flex-end' => 'end',
+        ];
+        $story_alignment = $story_alignments[$settings['story_alignment'] ?? 'center'] ?? 'center';
         $is_carousel = in_array($layout, ['carousel', 'slider'], true);
         $navigation = $settings['navigation_position'] ?? 'bottom';
         $autoplay = ($settings['autoplay'] ?? '') === 'yes';
@@ -264,6 +326,9 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         $show_dots = ($settings['show_dots'] ?? 'yes') === 'yes';
         $transition_speed = max(150, min(2000, (int) ($settings['transition_speed'] ?? 450)));
 
+        echo '<div class="hyw-widget hyw-story-widget ' . esc_attr($this->get_widget_layout_classes($settings)) . '" data-story-autoplay="' . ($story_autoplay ? '1' : '0') . '" data-story-duration="' . esc_attr($story_duration) . '">';
+        $this->render_heading($settings, __('دسته‌بندی‌های محبوب', 'hooshyar-woo-elements'));
+
         if ($is_carousel) {
             echo '<div class="hyw-carousel hyw-story-carousel" data-hyw-carousel="1" data-effect="' . esc_attr($this->get_carousel_effect($settings)) . '" data-autoplay="' . ($autoplay ? '1' : '0') . '" data-loop="' . ($loop ? '1' : '0') . '" data-speed="' . esc_attr($speed) . '" data-transition-speed="' . esc_attr($transition_speed) . '" style="--hyw-transition-duration:' . esc_attr($transition_speed) . 'ms" data-step="' . ($layout === 'slider' ? 'page' : 'card') . '">';
             if (in_array($navigation, ['top', 'both'], true)) {
@@ -271,29 +336,68 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             }
         }
 
-        $story_alignments = ['flex-start' => 'start', 'center' => 'center', 'flex-end' => 'end'];
-        $story_alignment = $story_alignments[$settings['story_alignment'] ?? 'center'] ?? 'center';
-        echo '<div class="hyw-stories hyw-carousel-track hyw-layout-' . esc_attr($layout) . ' hyw-story-align-' . esc_attr($story_alignment) . '" data-carousel-track role="list" aria-label="' . esc_attr__('استوری دسته‌بندی محصولات', 'hooshyar-woo-elements') . '">';
+        $stories_markup = '<div class="hyw-stories hyw-carousel-track hyw-layout-' . esc_attr($layout) . ' hyw-story-align-' . esc_attr($story_alignment) . '" data-carousel-track role="list" aria-label="' . esc_attr__('استوری دسته‌بندی محصولات', 'hooshyar-woo-elements') . '">';
+        echo $stories_markup;
         foreach ($terms as $term) {
             $url = get_term_link($term);
             if (is_wp_error($url)) {
                 continue;
             }
+
             $thumbnail_id = (int) get_term_meta($term->term_id, 'thumbnail_id', true);
-            $image = $thumbnail_id ? wp_get_attachment_image_url($thumbnail_id, $settings['image_size'] ?? 'medium') : false;
-            if (!$image) {
-                $image = wc_placeholder_img_src();
+            $category_image = $thumbnail_id ? wp_get_attachment_image_url($thumbnail_id, $settings['image_size'] ?? 'medium') : false;
+            if (!$category_image) {
+                $category_image = wc_placeholder_img_src();
             }
 
+            $story_products = [];
+            if ($story_content_mode === 'latest_products') {
+                $products = wc_get_products([
+                    'status' => 'publish',
+                    'limit' => $story_product_limit,
+                    'orderby' => 'date',
+                    'order' => 'DESC',
+                    'category' => [$term->slug],
+                    'visibility' => 'visible',
+                    'return' => 'objects',
+                ]);
+                foreach ($products as $product) {
+                    if (!$product instanceof WC_Product) {
+                        continue;
+                    }
+                    $product_image = $product->get_image_id()
+                        ? wp_get_attachment_image_url($product->get_image_id(), 'large')
+                        : false;
+                    if (!$product_image) {
+                        $product_image = $category_image;
+                    }
+                    $story_products[] = [
+                        'id' => (int) $product->get_id(),
+                        'title' => $product->get_name(),
+                        'image' => $product_image,
+                        'url' => get_permalink($product->get_id()),
+                        'price' => trim(wp_strip_all_tags($product->get_price_html())),
+                        'description' => wp_trim_words(wp_strip_all_tags($product->get_short_description()), 18),
+                    ];
+                }
+            }
+
+            $cover_image = !empty($story_products[0]['image']) ? $story_products[0]['image'] : $category_image;
             $stories[] = [
                 'title' => $term->name,
-                'image' => $image,
+                'image' => $cover_image,
                 'url' => $url,
-                'link_text' => $settings['story_link_text'] ?? __('مشاهده محصولات', 'hooshyar-woo-elements'),
+                'link_text' => $story_content_mode === 'latest_products' ? $story_product_link_text : $story_link_text,
+                'products' => $story_products,
             ];
             $index = count($stories) - 1;
+            $product_count = count($story_products);
             echo '<button type="button" class="hyw-story" role="listitem" data-story-index="' . esc_attr($index) . '" aria-label="' . esc_attr($term->name) . '">';
-            echo '<span class="hyw-story-thumb"><img loading="lazy" decoding="async" src="' . esc_url($image) . '" alt="' . esc_attr($term->name) . '"></span>';
+            echo '<span class="hyw-story-thumb"><img loading="lazy" decoding="async" src="' . esc_url($cover_image) . '" alt="' . esc_attr($term->name) . '">';
+            if ($product_count > 0) {
+                echo '<span class="hyw-story-count" aria-label="' . esc_attr(sprintf(__('%d محصول جدید', 'hooshyar-woo-elements'), $product_count)) . '">' . esc_html($product_count) . '</span>';
+            }
+            echo '</span>';
             if (($settings['show_title'] ?? 'yes') === 'yes') {
                 echo '<span class="hyw-story-title">' . esc_html($term->name) . '</span>';
             }
