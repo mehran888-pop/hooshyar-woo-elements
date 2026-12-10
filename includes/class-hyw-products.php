@@ -226,6 +226,7 @@ class HYW_Products_Widget extends HYW_Widget_Base {
                 'carousel' => __('کاروسل', 'hooshyar-woo-elements'),
             ],
             'default' => 'grid',
+            'render_type' => 'template',
         ]);
         $this->add_responsive_control('items_per_view', [
             'label' => __('تعداد آیتم در دسکتاپ / تبلت / موبایل', 'hooshyar-woo-elements'),
@@ -308,6 +309,7 @@ class HYW_Products_Widget extends HYW_Widget_Base {
                 'horizontal' => __('افقی / تحریریه‌ای', 'hooshyar-woo-elements'),
             ],
             'default' => 'classic',
+            'render_type' => 'template',
         ]);
         $this->add_control('card_3d_tilt', [
             'label' => __('زاویه چرخش کارت سه‌بعدی', 'hooshyar-woo-elements'),
@@ -543,8 +545,7 @@ class HYW_Products_Widget extends HYW_Widget_Base {
             $layout = 'grid';
         }
 
-        $font_class = ($settings['font_source'] ?? 'inherit') === 'global' ? 'hyw-font-global' : 'hyw-font-inherit';
-        echo '<div class="hyw-widget hyw-products-widget ' . esc_attr($font_class) . '" data-product-mode="' . esc_attr($this->mode) . '">';
+        echo '<div class="hyw-widget hyw-products-widget ' . esc_attr($this->get_widget_layout_classes($settings)) . '" data-product-mode="' . esc_attr($this->mode) . '">';
         $fallbacks = [
             'sale' => __('پیشنهادهای ویژه', 'hooshyar-woo-elements'),
             'latest' => __('جدیدترین محصولات', 'hooshyar-woo-elements'),

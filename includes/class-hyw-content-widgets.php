@@ -62,6 +62,7 @@ class HYW_Hero_Widget extends HYW_Widget_Base {
                 'editorial' => __('تحریریه‌ای نامتقارن', 'hooshyar-woo-elements'),
             ],
             'default' => 'split',
+            'render_type' => 'template',
         ]);
         $this->add_control('image_position', [
             'label' => __('جایگاه تصویر در قالب دو ستونه', 'hooshyar-woo-elements'),
@@ -69,6 +70,7 @@ class HYW_Hero_Widget extends HYW_Widget_Base {
             'options' => ['1' => __('سمت راست', 'hooshyar-woo-elements'), '2' => __('سمت چپ', 'hooshyar-woo-elements')],
             'default' => '1',
             'condition' => ['hero_template' => 'split'],
+            'render_type' => 'template',
         ]);
         $this->add_control('text_align', [
             'label' => __('تراز متن', 'hooshyar-woo-elements'),
@@ -82,7 +84,6 @@ class HYW_Hero_Widget extends HYW_Widget_Base {
             'selectors' => ['{{WRAPPER}} .hyw-hero-copy' => 'text-align: {{VALUE}};'],
         ]);
 
-        $this->register_font_controls('{{WRAPPER}} .hyw-hero');
         $this->add_control('primary_button_text', [
             'label' => __('متن دکمه اصلی', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::TEXT,
@@ -182,6 +183,8 @@ class HYW_Hero_Widget extends HYW_Widget_Base {
             'label' => __('سایه قاب', 'hooshyar-woo-elements'),
             'selector' => '{{WRAPPER}} .hyw-hero',
         ]);
+        $this->register_layout_direction_control();
+        $this->register_font_controls('{{WRAPPER}} .hyw-widget');
         $this->end_controls_section();
     }
 
@@ -208,8 +211,7 @@ class HYW_Hero_Widget extends HYW_Widget_Base {
         $image = ($settings['show_hero_image'] ?? 'yes') === 'yes' ? ($hero_image['url'] ?? '') : '';
         $image_position_class = ($settings['image_position'] ?? '1') === '2' ? 'hyw-hero-image-left' : 'hyw-hero-image-right';
         $image_state_class = $image !== '' ? 'hyw-hero--has-image' : 'hyw-hero--no-image';
-        $font_class = ($settings['font_source'] ?? 'inherit') === 'global' ? 'hyw-font-global' : 'hyw-font-inherit';
-        echo '<section class="hyw-widget hyw-hero hyw-hero--' . esc_attr($template) . ' ' . esc_attr($image_position_class) . ' ' . esc_attr($image_state_class) . ' ' . esc_attr($font_class) . '">';
+        echo '<section class="hyw-widget hyw-hero hyw-hero--' . esc_attr($template) . ' ' . esc_attr($image_position_class) . ' ' . esc_attr($image_state_class) . ' ' . esc_attr($this->get_widget_layout_classes($settings)) . '">';
 
         if ($image !== '') {
             echo '<div class="hyw-hero-media"><img src="' . esc_url($image) . '" alt="' . esc_attr($settings['hero_title'] ?? '') . '" loading="lazy" decoding="async"></div>';
@@ -332,6 +334,7 @@ class HYW_Posts_Widget extends HYW_Widget_Base {
                 'carousel' => __('کاروسل', 'hooshyar-woo-elements'),
             ],
             'default' => 'grid',
+            'render_type' => 'template',
         ]);
         $this->add_responsive_control('items_per_view', [
             'label' => __('تعداد کارت در دسکتاپ / تبلت / موبایل', 'hooshyar-woo-elements'),
@@ -411,6 +414,7 @@ class HYW_Posts_Widget extends HYW_Widget_Base {
                 'overlay' => __('تصویرمحور با متن روی تصویر', 'hooshyar-woo-elements'),
             ],
             'default' => 'default',
+            'render_type' => 'template',
         ]);
         $this->add_control('post_3d_tilt', [
             'label' => __('زاویه چرخش کارت سه‌بعدی', 'hooshyar-woo-elements'),
@@ -599,8 +603,7 @@ class HYW_Posts_Widget extends HYW_Widget_Base {
         if (!in_array($layout, ['cards', 'grid', 'masonry', 'slider', 'carousel'], true)) {
             $layout = 'grid';
         }
-        $font_class = ($settings['font_source'] ?? 'inherit') === 'global' ? 'hyw-font-global' : 'hyw-font-inherit';
-        echo '<div class="hyw-widget hyw-posts-widget ' . esc_attr($font_class) . '">';
+        echo '<div class="hyw-widget hyw-posts-widget ' . esc_attr($this->get_widget_layout_classes($settings)) . '">';
         $this->render_heading($settings, __('مقالات و اخبار', 'hooshyar-woo-elements'));
         $this->render_posts_track($posts, $settings, $layout);
         echo '</div>';
@@ -672,6 +675,7 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
             'type' => \Elementor\Controls_Manager::SELECT,
             'options' => ['grid' => __('گرید', 'hooshyar-woo-elements'), 'slider' => __('اسلایدی', 'hooshyar-woo-elements'), 'carousel' => __('کاروسل', 'hooshyar-woo-elements')],
             'default' => 'carousel',
+            'render_type' => 'template',
         ]);
         $this->add_responsive_control('items_per_view', [
             'label' => __('تعداد برند در دسکتاپ / تبلت / موبایل', 'hooshyar-woo-elements'),
@@ -751,6 +755,7 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
                 'minimal' => __('مینیمال', 'hooshyar-woo-elements'),
             ],
             'default' => 'default',
+            'render_type' => 'template',
         ]);
         $this->add_control('brand_3d_tilt', [
             'label' => __('زاویه چرخش کارت سه‌بعدی', 'hooshyar-woo-elements'),
@@ -881,8 +886,7 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
         if (!in_array($layout, ['grid', 'slider', 'carousel'], true)) {
             $layout = 'carousel';
         }
-        $font_class = ($settings['font_source'] ?? 'inherit') === 'global' ? 'hyw-font-global' : 'hyw-font-inherit';
-        echo '<div class="hyw-widget hyw-brands-widget ' . esc_attr($font_class) . '">';
+        echo '<div class="hyw-widget hyw-brands-widget ' . esc_attr($this->get_widget_layout_classes($settings)) . '">';
         $this->render_heading($settings, __('برندهای منتخب', 'hooshyar-woo-elements'));
         $this->render_brands_track($brands, $settings, $layout);
         echo '</div>';

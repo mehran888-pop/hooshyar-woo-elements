@@ -44,6 +44,7 @@ abstract class HYW_Widget_Base extends \Elementor\Widget_Base {
                 'center' => ['title' => __('وسط', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-center'],
                 'end' => ['title' => __('چپ / انتها', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-left'],
             ],
+            'render_type' => 'template',
             'selectors' => [
                 '{{WRAPPER}} .hyw-widget' => 'text-align: {{VALUE}};',
                 '{{WRAPPER}} .hyw-section-head' => 'justify-content: {{VALUE}};',
@@ -51,20 +52,7 @@ abstract class HYW_Widget_Base extends \Elementor\Widget_Base {
                 '{{WRAPPER}} .hyw-price, {{WRAPPER}} .hyw-buy-row, {{WRAPPER}} .hyw-carousel-controls, {{WRAPPER}} .hyw-hero-actions' => 'justify-content: {{VALUE}};',
             ],
         ]);
-        $this->add_control('layout_direction', [
-            'label' => __('جهت چیدمان المان‌ها', 'hooshyar-woo-elements'),
-            'type' => \Elementor\Controls_Manager::SELECT,
-            'options' => [
-                'rtl' => __('راست‌چین به چپ (RTL)', 'hooshyar-woo-elements'),
-                'ltr' => __('چپ‌چین به راست (LTR)', 'hooshyar-woo-elements'),
-            ],
-            'default' => 'rtl',
-            'description' => __('ترتیب آیتم‌ها و جهت متن را برای همین ابزارک تغییر می‌دهد.', 'hooshyar-woo-elements'),
-            'selectors' => [
-                '{{WRAPPER}} .hyw-widget' => 'direction: {{VALUE}} !important;',
-                '{{WRAPPER}} .hyw-carousel-track' => 'direction: {{VALUE}} !important;',
-            ],
-        ]);
+        $this->register_layout_direction_control();
         $this->register_font_controls('{{WRAPPER}} .hyw-widget');
         $this->add_control('carousel_control_background', [
             'label' => __('پس‌زمینه فلش‌های ناوبری', 'hooshyar-woo-elements'),
@@ -101,48 +89,47 @@ abstract class HYW_Widget_Base extends \Elementor\Widget_Base {
         $this->end_controls_section();
     }
 
+    protected function register_layout_direction_control() {
+        $this->add_control('layout_direction', [
+            'label' => __('جهت چیدمان المان‌ها', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'rtl' => __('راست‌چین به چپ (RTL)', 'hooshyar-woo-elements'),
+                'ltr' => __('چپ‌چین به راست (LTR)', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'rtl',
+            'description' => __('ترتیب آیتم‌ها و جهت متن را برای همین ابزارک تغییر می‌دهد.', 'hooshyar-woo-elements'),
+            'render_type' => 'template',
+            'selectors' => [
+                '{{WRAPPER}} .hyw-widget' => 'direction: {{VALUE}} !important;',
+                '{{WRAPPER}} .hyw-carousel-track' => 'direction: {{VALUE}} !important;',
+            ],
+        ]);
+    }
+
     protected function register_font_controls($selector) {
-        $this->add_control('font_source', [
-            'label' => __('منبع فونت', 'hooshyar-woo-elements'),
-            'type' => \Elementor\Controls_Manager::SELECT,
-            'options' => [
-                'inherit' => __('فونت قالب (پیش‌فرض)', 'hooshyar-woo-elements'),
-                'global' => __('فونت عمومی المنتور', 'hooshyar-woo-elements'),
-                'persian' => __('فونت فارسی آماده', 'hooshyar-woo-elements'),
-                'custom' => __('فونت اختصاصی المنتور', 'hooshyar-woo-elements'),
-            ],
-            'default' => 'inherit',
-            'description' => __('فونت قالب در حالت پیش‌فرض ارث‌بری می‌شود؛ فونت‌های اختصاصی Elementor نیز از کنترل تایپوگرافی قابل انتخاب هستند.', 'hooshyar-woo-elements'),
-        ]);
-        $this->add_control('font_family_preset', [
-            'label' => __('انتخاب فونت فارسی', 'hooshyar-woo-elements'),
-            'type' => \Elementor\Controls_Manager::SELECT,
-            'options' => [
-                'Vazirmatn' => __('وزیرمتن (Vazirmatn)', 'hooshyar-woo-elements'),
-                'IRANSans' => __('ایران‌سنس (IRANSans)', 'hooshyar-woo-elements'),
-                'IRANSansX' => __('ایران‌سنس ایکس (IRANSansX)', 'hooshyar-woo-elements'),
-                'Yekan Bakh' => __('یکان‌بخ (Yekan Bakh)', 'hooshyar-woo-elements'),
-                'Dana' => __('دانا (Dana)', 'hooshyar-woo-elements'),
-                'Peyda' => __('پیدا (Peyda)', 'hooshyar-woo-elements'),
-                'Estedad' => __('استعداد (Estedad)', 'hooshyar-woo-elements'),
-                'Shabnam' => __('شبنم (Shabnam)', 'hooshyar-woo-elements'),
-                'Sahel' => __('ساحل (Sahel)', 'hooshyar-woo-elements'),
-                'Samim' => __('صمیم (Samim)', 'hooshyar-woo-elements'),
-                'Tanha' => __('تنها (Tanha)', 'hooshyar-woo-elements'),
-                'Parastoo' => __('پرستو (Parastoo)', 'hooshyar-woo-elements'),
-                'Noto Sans Arabic' => __('نوتو سنس عربیک (Noto Sans Arabic)', 'hooshyar-woo-elements'),
-                'Noto Naskh Arabic' => __('نوتو نسخ عربیک (Noto Naskh Arabic)', 'hooshyar-woo-elements'),
-            ],
-            'default' => 'Vazirmatn',
-            'selectors' => [$selector => 'font-family: "{{VALUE}}", sans-serif;'],
-            'condition' => ['font_source' => 'persian'],
-        ]);
+        // Elementor's native Typography control knows about theme, global, local/custom,
+        // and the Persian families registered through elementor/fonts/additional_fonts.
         $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), [
             'name' => 'hyw_custom_font_typography',
-            'label' => __('فونت اختصاصی و تایپوگرافی', 'hooshyar-woo-elements'),
+            'label' => __('فونت و تایپوگرافی ابزارک', 'hooshyar-woo-elements'),
             'selector' => $selector,
-            'condition' => ['font_source' => 'custom'],
         ]);
+    }
+
+    protected function get_widget_layout_classes($settings) {
+        $direction = $settings['layout_direction'] ?? 'rtl';
+        if (!in_array($direction, ['rtl', 'ltr'], true)) {
+            $direction = 'rtl';
+        }
+
+        $classes = ['hyw-direction-' . $direction];
+        $alignment = $settings['content_alignment'] ?? '';
+        if (in_array($alignment, ['start', 'center', 'end'], true)) {
+            $classes[] = 'hyw-content-align-' . $alignment;
+        }
+
+        return implode(' ', $classes);
     }
 
     protected function add_carousel_effect_control($condition) {

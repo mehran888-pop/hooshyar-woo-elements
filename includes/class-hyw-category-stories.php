@@ -80,6 +80,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
                 'slider' => __('اسلایدی', 'hooshyar-woo-elements'),
             ],
             'default' => 'ring',
+            'render_type' => 'template',
         ]);
         $this->add_responsive_control('items_per_view', [
             'label' => __('تعداد آیتم در هر ردیف / نما', 'hooshyar-woo-elements'),
@@ -99,6 +100,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
                 'flex-end' => ['title' => __('چپ', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-left'],
             ],
             'default' => 'center',
+            'render_type' => 'template',
             'selectors' => ['{{WRAPPER}} .hyw-stories' => 'justify-content: {{VALUE}};'],
         ]);
         $carousel_condition = ['story_layout_mode' => ['carousel', 'slider']];
@@ -250,8 +252,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             return;
         }
 
-        $font_class = ($settings['font_source'] ?? 'inherit') === 'global' ? 'hyw-font-global' : 'hyw-font-inherit';
-        echo '<div class="hyw-widget hyw-story-widget ' . esc_attr($font_class) . '">';
+        echo '<div class="hyw-widget hyw-story-widget ' . esc_attr($this->get_widget_layout_classes($settings)) . '">';
         $this->render_heading($settings, __('دسته‌بندی‌های محبوب', 'hooshyar-woo-elements'));
 
         $stories = [];
@@ -270,7 +271,9 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             }
         }
 
-        echo '<div class="hyw-stories hyw-carousel-track hyw-layout-' . esc_attr($layout) . '" data-carousel-track role="list" aria-label="' . esc_attr__('استوری دسته‌بندی محصولات', 'hooshyar-woo-elements') . '">';
+        $story_alignments = ['flex-start' => 'start', 'center' => 'center', 'flex-end' => 'end'];
+        $story_alignment = $story_alignments[$settings['story_alignment'] ?? 'center'] ?? 'center';
+        echo '<div class="hyw-stories hyw-carousel-track hyw-layout-' . esc_attr($layout) . ' hyw-story-align-' . esc_attr($story_alignment) . '" data-carousel-track role="list" aria-label="' . esc_attr__('استوری دسته‌بندی محصولات', 'hooshyar-woo-elements') . '">';
         foreach ($terms as $term) {
             $url = get_term_link($term);
             if (is_wp_error($url)) {

@@ -66,8 +66,12 @@ final class HYW_Elements_Plugin {
     }
 
     public function register_assets() {
-        wp_register_style('hyw-elements', plugins_url('assets/css/frontend.css', __FILE__), [], self::VERSION);
-        wp_register_script('hyw-elements', plugins_url('assets/js/frontend.js', __FILE__), ['jquery'], self::VERSION, true);
+        $style_path = __DIR__ . '/assets/css/frontend.css';
+        $script_path = __DIR__ . '/assets/js/frontend.js';
+        $style_version = is_file($style_path) ? (string) filemtime($style_path) : self::VERSION;
+        $script_version = is_file($script_path) ? (string) filemtime($script_path) : self::VERSION;
+        wp_register_style('hyw-elements', plugins_url('assets/css/frontend.css', __FILE__), [], $style_version);
+        wp_register_script('hyw-elements', plugins_url('assets/js/frontend.js', __FILE__), ['jquery'], $script_version, true);
         wp_localize_script('hyw-elements', 'HYWElements', [
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('hyw_add_to_cart'),

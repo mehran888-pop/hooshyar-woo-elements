@@ -10,8 +10,8 @@
 .hyw-widget * {
     box-sizing: border-box;
 }
-.hyw-font-inherit { font-family: inherit; }
-.hyw-font-global { font-family: var(--e-global-typography-text-font-family, inherit) !important; }
+/* Keep theme element rules and browser form defaults from masking the widget's selected font. */
+.hyw-widget * { font-family: inherit; }
 .hyw-section-head {
     display: flex;
     align-items: flex-end;
@@ -101,6 +101,7 @@
     border: 0;
     background: transparent;
     color: inherit;
+    font: inherit;
     text-align: center;
     cursor: pointer;
     scroll-snap-align: start;
@@ -1146,3 +1147,42 @@
 /* Keep carousel arrow glyphs consistent when an Elementor widget is switched to LTR. */
 .hyw-carousel--ltr .hyw-carousel-prev span,
 .hyw-carousel--ltr .hyw-carousel-next span { display: inline-block; transform: rotate(180deg); }
+
+
+/* Stable widget-level layout settings; server-rendered classes survive Elementor CSS cache misses. */
+.hyw-widget.hyw-direction-rtl { direction: rtl; }
+.hyw-widget.hyw-direction-rtl .hyw-carousel-track { direction: rtl; }
+.hyw-widget.hyw-direction-ltr { direction: ltr; }
+.hyw-widget.hyw-direction-ltr .hyw-carousel-track { direction: ltr; }
+
+body .hyw-widget.hyw-content-align-start {
+    --hyw-content-flex-align: flex-start;
+    --hyw-content-text-align: start;
+    text-align: start;
+}
+body .hyw-widget.hyw-content-align-center {
+    --hyw-content-flex-align: center;
+    --hyw-content-text-align: center;
+    text-align: center;
+}
+body .hyw-widget.hyw-content-align-end {
+    --hyw-content-flex-align: flex-end;
+    --hyw-content-text-align: end;
+    text-align: end;
+}
+.hyw-widget[class*="hyw-content-align-"] .hyw-section-head,
+.hyw-widget[class*="hyw-content-align-"] .hyw-price,
+.hyw-widget[class*="hyw-content-align-"] .hyw-buy-row,
+.hyw-widget[class*="hyw-content-align-"] .hyw-carousel-controls,
+.hyw-widget[class*="hyw-content-align-"] .hyw-hero-actions { justify-content: var(--hyw-content-flex-align); }
+.hyw-widget[class*="hyw-content-align-"] .hyw-product-body,
+.hyw-widget[class*="hyw-content-align-"] .hyw-post-body,
+.hyw-widget[class*="hyw-content-align-"] .hyw-story,
+.hyw-widget[class*="hyw-content-align-"] .hyw-brand,
+.hyw-widget[class*="hyw-content-align-"] .hyw-hero-copy {
+    align-items: var(--hyw-content-flex-align);
+    text-align: var(--hyw-content-text-align);
+}
+.hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-start { justify-content: flex-start; }
+.hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-center { justify-content: center; }
+.hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-end { justify-content: flex-end; }
