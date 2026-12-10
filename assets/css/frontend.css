@@ -69,6 +69,7 @@
     --hyw-story-gap-y: 16px;
     display: flex;
     align-items: flex-start;
+    justify-content: center;
     gap: var(--hyw-story-gap-y) var(--hyw-story-gap-x);
     width: 100%;
     padding: 3px 2px 8px;
@@ -116,6 +117,11 @@
     border: 2px solid var(--hyw-accent);
     border-radius: 50%;
     transition: transform .2s ease, box-shadow .2s ease;
+}
+/* Preserve circular story artwork when a narrow Elementor column shrinks the card width. */
+body .hyw-widget.hyw-story-widget .hyw-story-thumb {
+    height: auto;
+    aspect-ratio: 1;
 }
 .hyw-story:hover .hyw-story-thumb,
 .hyw-story:focus-visible .hyw-story-thumb {
@@ -1183,6 +1189,7 @@ body .hyw-widget.hyw-content-align-end {
     align-items: var(--hyw-content-flex-align);
     text-align: var(--hyw-content-text-align);
 }
-.hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-start { justify-content: flex-start; }
-.hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-center { justify-content: center; }
-.hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-end { justify-content: flex-end; }
+body .hyw-widget.hyw-story-widget .hyw-stories { justify-content: center; }
+body .hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-start { justify-content: flex-start; }
+body .hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-center { justify-content: center; }
+body .hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-end { justify-content: flex-end; }
