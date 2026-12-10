@@ -82,12 +82,7 @@ class HYW_Hero_Widget extends HYW_Widget_Base {
             'selectors' => ['{{WRAPPER}} .hyw-hero-copy' => 'text-align: {{VALUE}};'],
         ]);
 
-        $this->add_control('font_source', [
-            'label' => __('فونت هیرو', 'hooshyar-woo-elements'),
-            'type' => \Elementor\Controls_Manager::SELECT,
-            'options' => ['inherit' => __('فونت قالب', 'hooshyar-woo-elements'), 'global' => __('فونت عمومی المنتور', 'hooshyar-woo-elements')],
-            'default' => 'inherit',
-        ]);
+        $this->register_font_controls('{{WRAPPER}} .hyw-hero');
         $this->add_control('primary_button_text', [
             'label' => __('متن دکمه اصلی', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::TEXT,

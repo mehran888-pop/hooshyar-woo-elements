@@ -33,6 +33,7 @@ final class HYW_Elements_Plugin {
         add_action('wp_ajax_hyw_load_products', [$this, 'ajax_load_products']);
         add_action('wp_ajax_nopriv_hyw_load_products', [$this, 'ajax_load_products']);
         add_action('wp_enqueue_scripts', [$this, 'register_assets']);
+        add_filter('elementor/fonts/additional_fonts', [$this, 'register_elementor_fonts']);
 
         if (did_action('elementor/init')) {
             $this->load_elementor_widgets();
@@ -74,6 +75,63 @@ final class HYW_Elements_Plugin {
             'error' => __('افزودن محصول انجام نشد. دوباره تلاش کنید.', 'hooshyar-woo-elements'),
             'choose' => __('ابتدا ویژگی‌های محصول را انتخاب کنید.', 'hooshyar-woo-elements'),
         ]);
+    }
+
+    /**
+     * Make common Persian families and single-family names from theme.json selectable
+     * in Elementor's native typography controls. Font files remain owned by the theme
+     * or Elementor Custom Fonts; this only registers the family names.
+     */
+    public function register_elementor_fonts($fonts) {
+        if (!is_array($fonts)) {
+            $fonts = [];
+        }
+
+        $persian_fonts = [
+            'Vazirmatn',
+            'IRANSans',
+            'IRANSansX',
+            'Yekan Bakh',
+            'Dana',
+            'Peyda',
+            'Estedad',
+            'Shabnam',
+            'Sahel',
+            'Samim',
+            'Tanha',
+            'Parastoo',
+            'Noto Sans Arabic',
+            'Noto Naskh Arabic',
+        ];
+        foreach ($persian_fonts as $font_family) {
+            if (!isset($fonts[$font_family])) {
+                $fonts[$font_family] = 'system';
+            }
+        }
+
+        if (function_exists('wp_get_global_settings')) {
+            $theme_families = wp_get_global_settings(['typography', 'fontFamilies']);
+            $collect_families = function ($items) use (&$collect_families, &$fonts) {
+                if (!is_array($items)) {
+                    return;
+                }
+                if (isset($items['fontFamily']) && is_string($items['fontFamily'])) {
+                    $family = wp_strip_all_tags($items['fontFamily']);
+                    $family = trim(explode(',', $family)[0], " \t\n\r\0\x0B\"'");
+                    if ($family !== '' && strlen($family) <= 80 && !preg_match('/^(inherit|initial|unset|serif|sans-serif|monospace|cursive|fantasy|system-ui|var\()/i', $family)) {
+                        $fonts[$family] = $fonts[$family] ?? 'system';
+                    }
+                }
+                foreach ($items as $item) {
+                    if (is_array($item)) {
+                        $collect_families($item);
+                    }
+                }
+            };
+            $collect_families($theme_families);
+        }
+
+        return $fonts;
     }
 
     public function register_widgets($manager) {

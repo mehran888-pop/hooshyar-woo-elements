@@ -36,15 +36,7 @@ abstract class HYW_Widget_Base extends \Elementor\Widget_Base {
             'type' => \Elementor\Controls_Manager::COLOR,
             'selectors' => ['{{WRAPPER}} .hyw-widget' => 'background-color: {{VALUE}};'],
         ]);
-        $this->add_control('font_source', [
-            'label' => __('فونت المان', 'hooshyar-woo-elements'),
-            'type' => \Elementor\Controls_Manager::SELECT,
-            'options' => [
-                'inherit' => __('فونت پیش‌فرض قالب', 'hooshyar-woo-elements'),
-                'global' => __('فونت عمومی المنتور', 'hooshyar-woo-elements'),
-            ],
-            'default' => 'inherit',
-        ]);
+        $this->register_font_controls('{{WRAPPER}} .hyw-widget');
         $this->add_control('carousel_control_background', [
             'label' => __('پس‌زمینه فلش‌های ناوبری', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::COLOR,
@@ -78,6 +70,50 @@ abstract class HYW_Widget_Base extends \Elementor\Widget_Base {
         ]);
 
         $this->end_controls_section();
+    }
+
+    protected function register_font_controls($selector) {
+        $this->add_control('font_source', [
+            'label' => __('منبع فونت', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'inherit' => __('فونت قالب (پیش‌فرض)', 'hooshyar-woo-elements'),
+                'global' => __('فونت عمومی المنتور', 'hooshyar-woo-elements'),
+                'persian' => __('فونت فارسی آماده', 'hooshyar-woo-elements'),
+                'custom' => __('فونت اختصاصی المنتور', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'inherit',
+            'description' => __('فونت قالب در حالت پیش‌فرض ارث‌بری می‌شود؛ فونت‌های اختصاصی Elementor نیز از کنترل تایپوگرافی قابل انتخاب هستند.', 'hooshyar-woo-elements'),
+        ]);
+        $this->add_control('font_family_preset', [
+            'label' => __('انتخاب فونت فارسی', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'Vazirmatn' => __('وزیرمتن (Vazirmatn)', 'hooshyar-woo-elements'),
+                'IRANSans' => __('ایران‌سنس (IRANSans)', 'hooshyar-woo-elements'),
+                'IRANSansX' => __('ایران‌سنس ایکس (IRANSansX)', 'hooshyar-woo-elements'),
+                'Yekan Bakh' => __('یکان‌بخ (Yekan Bakh)', 'hooshyar-woo-elements'),
+                'Dana' => __('دانا (Dana)', 'hooshyar-woo-elements'),
+                'Peyda' => __('پیدا (Peyda)', 'hooshyar-woo-elements'),
+                'Estedad' => __('استعداد (Estedad)', 'hooshyar-woo-elements'),
+                'Shabnam' => __('شبنم (Shabnam)', 'hooshyar-woo-elements'),
+                'Sahel' => __('ساحل (Sahel)', 'hooshyar-woo-elements'),
+                'Samim' => __('صمیم (Samim)', 'hooshyar-woo-elements'),
+                'Tanha' => __('تنها (Tanha)', 'hooshyar-woo-elements'),
+                'Parastoo' => __('پرستو (Parastoo)', 'hooshyar-woo-elements'),
+                'Noto Sans Arabic' => __('نوتو سنس عربیک (Noto Sans Arabic)', 'hooshyar-woo-elements'),
+                'Noto Naskh Arabic' => __('نوتو نسخ عربیک (Noto Naskh Arabic)', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'Vazirmatn',
+            'selectors' => [$selector => 'font-family: "{{VALUE}}", sans-serif;'],
+            'condition' => ['font_source' => 'persian'],
+        ]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), [
+            'name' => 'hyw_custom_font_typography',
+            'label' => __('فونت اختصاصی و تایپوگرافی', 'hooshyar-woo-elements'),
+            'selector' => $selector,
+            'condition' => ['font_source' => 'custom'],
+        ]);
     }
 
     protected function render_heading($settings, $fallback) {

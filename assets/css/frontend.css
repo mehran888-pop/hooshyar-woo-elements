@@ -10,7 +10,7 @@
 .hyw-widget * {
     box-sizing: border-box;
 }
-.hyw-font-inherit { font-family: inherit !important; }
+.hyw-font-inherit { font-family: inherit; }
 .hyw-font-global { font-family: var(--e-global-typography-text-font-family, inherit) !important; }
 .hyw-section-head {
     display: flex;
