@@ -343,6 +343,7 @@ class HYW_Posts_Widget extends HYW_Widget_Base {
             'selectors' => ['{{WRAPPER}} .hyw-posts-track' => '--hyw-items: {{VALUE}};'],
         ]);
         $carousel_condition = ['layout_mode' => ['slider', 'carousel']];
+        $this->add_carousel_effect_control($carousel_condition);
         $this->add_control('navigation_position', [
             'label' => __('جایگاه فلش‌های ناوبری', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::SELECT,
@@ -399,6 +400,36 @@ class HYW_Posts_Widget extends HYW_Widget_Base {
         $this->start_controls_section('posts_style', [
             'label' => __('استایل کارت نوشته', 'hooshyar-woo-elements'),
             'tab' => \Elementor\Controls_Manager::TAB_STYLE,
+        ]);
+        $this->add_control('post_card_style', [
+            'label' => __('طرح کارت نوشته', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'default' => __('پیش‌فرض تحریریه‌ای', 'hooshyar-woo-elements'),
+                '3d' => __('کارت سه‌بعدی', 'hooshyar-woo-elements'),
+                'premium' => __('لوکس و برجسته', 'hooshyar-woo-elements'),
+                'overlay' => __('تصویرمحور با متن روی تصویر', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'default',
+        ]);
+        $this->add_control('post_3d_tilt', [
+            'label' => __('زاویه چرخش کارت سه‌بعدی', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'min' => 0,
+            'max' => 10,
+            'step' => 1,
+            'default' => 4,
+            'selectors' => ['{{WRAPPER}} .hyw-post-card--3d' => '--hyw-3d-tilt: {{VALUE}}deg;'],
+            'condition' => ['post_card_style' => '3d'],
+        ]);
+        $this->add_responsive_control('post_3d_depth', [
+            'label' => __('عمق حرکت کارت سه‌بعدی', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SLIDER,
+            'size_units' => ['px'],
+            'range' => ['px' => ['min' => 0, 'max' => 28]],
+            'default' => ['size' => 12],
+            'selectors' => ['{{WRAPPER}} .hyw-post-card--3d' => '--hyw-3d-depth: {{SIZE}}{{UNIT}};'],
+            'condition' => ['post_card_style' => '3d'],
         ]);
         $this->add_responsive_control('column_gap', [
             'label' => __('فاصله افقی کارت‌ها', 'hooshyar-woo-elements'),
@@ -478,7 +509,11 @@ class HYW_Posts_Widget extends HYW_Widget_Base {
         $permalink = get_permalink($post);
         $image_enabled = ($settings['show_post_image'] ?? 'yes') === 'yes';
         $categories = get_the_category($post->ID);
-        echo '<article class="hyw-post-card" role="listitem">';
+        $card_style = $settings['post_card_style'] ?? 'default';
+        if (!in_array($card_style, ['default', '3d', 'premium', 'overlay'], true)) {
+            $card_style = 'default';
+        }
+        echo '<article class="hyw-post-card hyw-post-card--' . esc_attr($card_style) . '" role="listitem">';
         if ($image_enabled) {
             echo '<div class="hyw-post-media"><a href="' . esc_url($permalink) . '" aria-label="' . esc_attr(get_the_title($post)) . '">';
             if (has_post_thumbnail($post)) {
@@ -519,7 +554,7 @@ class HYW_Posts_Widget extends HYW_Widget_Base {
         $transition_speed = max(150, min(2000, (int) ($settings['transition_speed'] ?? 450)));
 
         if ($is_carousel) {
-            echo '<div class="hyw-carousel hyw-post-carousel" data-hyw-carousel="1" data-autoplay="' . ($autoplay ? '1' : '0') . '" data-loop="' . ($loop ? '1' : '0') . '" data-speed="' . esc_attr($speed) . '" data-transition-speed="' . esc_attr($transition_speed) . '" data-step="' . ($layout === 'slider' ? 'page' : 'card') . '">';
+            echo '<div class="hyw-carousel hyw-post-carousel" data-hyw-carousel="1" data-effect="' . esc_attr($this->get_carousel_effect($settings)) . '" data-autoplay="' . ($autoplay ? '1' : '0') . '" data-loop="' . ($loop ? '1' : '0') . '" data-speed="' . esc_attr($speed) . '" data-transition-speed="' . esc_attr($transition_speed) . '" style="--hyw-transition-duration:' . esc_attr($transition_speed) . 'ms" data-step="' . ($layout === 'slider' ? 'page' : 'card') . '">';
             if (in_array($navigation, ['top', 'both'], true)) {
                 $this->render_carousel_navigation('top');
             }
@@ -648,6 +683,7 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
             'selectors' => ['{{WRAPPER}} .hyw-brands-track' => '--hyw-items: {{VALUE}};'],
         ]);
         $carousel_condition = ['layout_mode' => ['slider', 'carousel']];
+        $this->add_carousel_effect_control($carousel_condition);
         $this->add_control('navigation_position', [
             'label' => __('جایگاه فلش‌های ناوبری', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::SELECT,
@@ -704,6 +740,27 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
         $this->start_controls_section('brands_style', [
             'label' => __('استایل برندها', 'hooshyar-woo-elements'),
             'tab' => \Elementor\Controls_Manager::TAB_STYLE,
+        ]);
+        $this->add_control('brand_card_style', [
+            'label' => __('طرح کارت برند', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'default' => __('پیش‌فرض', 'hooshyar-woo-elements'),
+                '3d' => __('کارت سه‌بعدی', 'hooshyar-woo-elements'),
+                'premium' => __('لوکس و برجسته', 'hooshyar-woo-elements'),
+                'minimal' => __('مینیمال', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'default',
+        ]);
+        $this->add_control('brand_3d_tilt', [
+            'label' => __('زاویه چرخش کارت سه‌بعدی', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'min' => 0,
+            'max' => 10,
+            'step' => 1,
+            'default' => 4,
+            'selectors' => ['{{WRAPPER}} .hyw-brand--3d' => '--hyw-3d-tilt: {{VALUE}}deg;'],
+            'condition' => ['brand_card_style' => '3d'],
         ]);
         $this->add_responsive_control('brand_gap', [
             'label' => __('فاصله بین برندها', 'hooshyar-woo-elements'),
@@ -769,7 +826,7 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
         $show_dots = ($settings['show_dots'] ?? '') === 'yes';
         $transition_speed = max(150, min(2000, (int) ($settings['transition_speed'] ?? 450)));
         if ($is_carousel) {
-            echo '<div class="hyw-carousel hyw-brand-carousel" data-hyw-carousel="1" data-autoplay="' . ($autoplay ? '1' : '0') . '" data-loop="' . ($loop ? '1' : '0') . '" data-speed="' . esc_attr($speed) . '" data-transition-speed="' . esc_attr($transition_speed) . '" data-step="' . ($layout === 'slider' ? 'page' : 'card') . '">';
+            echo '<div class="hyw-carousel hyw-brand-carousel" data-hyw-carousel="1" data-effect="' . esc_attr($this->get_carousel_effect($settings)) . '" data-autoplay="' . ($autoplay ? '1' : '0') . '" data-loop="' . ($loop ? '1' : '0') . '" data-speed="' . esc_attr($speed) . '" data-transition-speed="' . esc_attr($transition_speed) . '" style="--hyw-transition-duration:' . esc_attr($transition_speed) . 'ms" data-step="' . ($layout === 'slider' ? 'page' : 'card') . '">';
             if (in_array($navigation, ['top', 'both'], true)) {
                 $this->render_carousel_navigation('top');
             }
@@ -788,7 +845,11 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
             $external = !empty($brand['url']['is_external']);
             $target = $external ? ' target="_blank" rel="noopener noreferrer"' : '';
             $tag = $url !== '' ? 'a' : 'div';
-            echo '<' . $tag . ' class="hyw-brand" role="listitem"' . ($url !== '' ? ' href="' . esc_url($url) . '"' . $target : '') . '>';
+            $card_style = $settings['brand_card_style'] ?? 'default';
+            if (!in_array($card_style, ['default', '3d', 'premium', 'minimal'], true)) {
+                $card_style = 'default';
+            }
+            echo '<' . $tag . ' class="hyw-brand hyw-brand--' . esc_attr($card_style) . '" role="listitem"' . ($url !== '' ? ' href="' . esc_url($url) . '"' . $target : '') . '>';
             if (($settings['show_brand_logo'] ?? 'yes') === 'yes' && $logo !== '') {
                 echo '<span class="hyw-brand-logo"><img src="' . esc_url($logo) . '" alt="' . esc_attr($name) . '" loading="lazy" decoding="async"></span>';
             }

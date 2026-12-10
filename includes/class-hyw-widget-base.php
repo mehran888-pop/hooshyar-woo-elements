@@ -116,6 +116,27 @@ abstract class HYW_Widget_Base extends \Elementor\Widget_Base {
         ]);
     }
 
+    protected function add_carousel_effect_control($condition) {
+        $this->add_control('carousel_effect', [
+            'label' => __('افکت کاروسل و اسلاید', 'hooshyar-woo-elements'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'options' => [
+                'coverflow' => __('کاورفلو سه‌بعدی (پیش‌فرض)', 'hooshyar-woo-elements'),
+                'depth' => __('عمق سه‌بعدی', 'hooshyar-woo-elements'),
+                'stack' => __('کارت‌های لایه‌ای سه‌بعدی', 'hooshyar-woo-elements'),
+                'slide' => __('حرکت افقی کلاسیک', 'hooshyar-woo-elements'),
+            ],
+            'default' => 'coverflow',
+            'condition' => $condition,
+            'description' => __('افکت فقط روی چیدمان اسلایدی و کاروسل اعمال می‌شود؛ برای حرکت ساده، حالت کلاسیک را انتخاب کنید.', 'hooshyar-woo-elements'),
+        ]);
+    }
+
+    protected function get_carousel_effect($settings) {
+        $effect = $settings['carousel_effect'] ?? 'coverflow';
+        return in_array($effect, ['coverflow', 'depth', 'stack', 'slide'], true) ? $effect : 'coverflow';
+    }
+
     protected function render_heading($settings, $fallback) {
         if (($settings['show_heading'] ?? 'yes') !== 'yes') {
             return;

@@ -214,7 +214,7 @@ final class HYW_Elements_Plugin {
         }
         $card_settings['sale_end_override'] = sanitize_text_field($posted_settings['sale_end_override'] ?? '');
         $card_template = sanitize_key($posted_settings['card_template'] ?? 'classic');
-        $card_settings['card_template'] = in_array($card_template, ['classic', 'minimal', 'horizontal'], true) ? $card_template : 'classic';
+        $card_settings['card_template'] = in_array($card_template, ['classic', 'minimal', 'horizontal', '3d', 'premium', 'overlay'], true) ? $card_template : 'classic';
 
         ob_start();
         $widget = new HYW_Latest_Products_Widget();

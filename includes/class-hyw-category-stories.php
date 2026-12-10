@@ -102,6 +102,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             'selectors' => ['{{WRAPPER}} .hyw-layout-ring' => 'justify-content: {{VALUE}};'],
         ]);
         $carousel_condition = ['story_layout_mode' => ['carousel', 'slider']];
+        $this->add_carousel_effect_control($carousel_condition);
         $this->add_control('navigation_position', [
             'label' => __('جایگاه فلش‌های ناوبری', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::SELECT,
@@ -263,7 +264,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         $transition_speed = max(150, min(2000, (int) ($settings['transition_speed'] ?? 450)));
 
         if ($is_carousel) {
-            echo '<div class="hyw-carousel hyw-story-carousel" data-hyw-carousel="1" data-autoplay="' . ($autoplay ? '1' : '0') . '" data-loop="' . ($loop ? '1' : '0') . '" data-speed="' . esc_attr($speed) . '" data-transition-speed="' . esc_attr($transition_speed) . '" data-step="' . ($layout === 'slider' ? 'page' : 'card') . '">';
+            echo '<div class="hyw-carousel hyw-story-carousel" data-hyw-carousel="1" data-effect="' . esc_attr($this->get_carousel_effect($settings)) . '" data-autoplay="' . ($autoplay ? '1' : '0') . '" data-loop="' . ($loop ? '1' : '0') . '" data-speed="' . esc_attr($speed) . '" data-transition-speed="' . esc_attr($transition_speed) . '" style="--hyw-transition-duration:' . esc_attr($transition_speed) . 'ms" data-step="' . ($layout === 'slider' ? 'page' : 'card') . '">';
             if (in_array($navigation, ['top', 'both'], true)) {
                 $this->render_carousel_navigation('top');
             }

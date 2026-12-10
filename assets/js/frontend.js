@@ -311,11 +311,18 @@
         });
     }
 
+    function getCarouselItemRect(item) {
+        var rect = item.getBoundingClientRect();
+        var width = item.offsetWidth || rect.width;
+        var center = (rect.left + rect.right) / 2;
+        return { left: center - width / 2, right: center + width / 2, width: width, center: center };
+    }
+
     function getVisibleCount(track, items) {
         if (!items.length) {
             return 1;
         }
-        var itemWidth = items[0].getBoundingClientRect().width;
+        var itemWidth = items[0].offsetWidth || items[0].getBoundingClientRect().width;
         if (!itemWidth) {
             return 1;
         }
@@ -333,7 +340,7 @@
         var closest = 0;
         var closestDistance = Infinity;
         items.forEach(function (item, index) {
-            var itemRect = item.getBoundingClientRect();
+            var itemRect = getCarouselItemRect(item);
             var distance = rtl ? Math.abs(trackRect.right - itemRect.right) : Math.abs(itemRect.left - trackRect.left);
             if (distance < closestDistance) {
                 closestDistance = distance;
@@ -341,6 +348,48 @@
             }
         });
         return closest;
+    }
+
+    function updateCarouselEffect(wrapper, track, items) {
+        var effect = wrapper.dataset.effect || 'coverflow';
+        var effectClasses = ['is-3d-active', 'is-3d-left', 'is-3d-right', 'is-3d-far-left', 'is-3d-far-right'];
+        items.forEach(function (item) {
+            effectClasses.forEach(function (className) { item.classList.remove(className); });
+        });
+        if (effect === 'slide' || !items.length) {
+            return;
+        }
+
+        var trackRect = track.getBoundingClientRect();
+        var viewportCenter = (trackRect.left + trackRect.right) / 2;
+        var activeIndex = 0;
+        var closestDistance = Infinity;
+        var itemRects = [];
+        items.forEach(function (item, index) {
+            var rect = getCarouselItemRect(item);
+            var distance = Math.abs(rect.center - viewportCenter);
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                activeIndex = index;
+            }
+            itemRects.push(rect);
+        });
+        var activeWidth = itemRects[activeIndex] ? itemRects[activeIndex].width : 1;
+        if (!activeWidth) {
+            activeWidth = 1;
+        }
+
+        items.forEach(function (item, index) {
+            if (index === activeIndex) {
+                item.classList.add('is-3d-active');
+                return;
+            }
+            var delta = itemRects[index].center - viewportCenter;
+            var far = Math.abs(delta) > activeWidth * 1.35;
+            item.classList.add(delta < 0
+                ? (far ? 'is-3d-far-left' : 'is-3d-left')
+                : (far ? 'is-3d-far-right' : 'is-3d-right'));
+        });
     }
 
     function getPageStarts(itemCount, visibleCount, pageMode) {
@@ -361,7 +410,7 @@
             return;
         }
         var trackRect = track.getBoundingClientRect();
-        var itemRect = items[index].getBoundingClientRect();
+        var itemRect = getCarouselItemRect(items[index]);
         var delta = isRTL(track) ? trackRect.right - itemRect.right : itemRect.left - trackRect.left;
         var startPosition = getLogicalScroll(track);
         var targetPosition = startPosition + delta;
@@ -402,9 +451,12 @@
         var items = getCarouselItems(track);
         var visibleCount = getVisibleCount(track, items);
         var current = getCurrentIndex(track, items);
+        updateCarouselEffect(wrapper, track, items);
         var pageMode = wrapper.dataset.step === 'page';
         var pageStarts = getPageStarts(items.length, visibleCount, pageMode);
-        var hasOverflow = items.length > visibleCount && track.scrollWidth > track.clientWidth + 1;
+        // Flex-basis fixes each card's layout width; measuring scrollWidth here is unreliable
+        // because transformed 3D cards can enlarge the scrollable overflow box.
+        var hasOverflow = items.length > visibleCount;
         var loop = wrapper.dataset.loop === '1';
 
         Array.prototype.forEach.call(wrapper.querySelectorAll('.hyw-carousel-controls'), function (controls) {
