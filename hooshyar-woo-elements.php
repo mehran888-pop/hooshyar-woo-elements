@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Hooshyar WooCommerce Elements
  * Description: ابزارک‌های حرفه‌ای ووکامرس و محتوایی برای Elementor؛ محصولات، هیرو، مقالات و برندها.
- * Version: 1.3.1
+ * Version: 1.3.2
  * Author: Hooshyar
  * Text Domain: hooshyar-woo-elements
  * Requires Plugins: woocommerce, elementor
@@ -10,7 +10,7 @@
 if (!defined('ABSPATH')) exit;
 
 final class HYW_Elements_Plugin {
-    const VERSION = '1.3.1';
+    const VERSION = '1.3.2';
     private static $instance = null;
 
     public static function instance() {

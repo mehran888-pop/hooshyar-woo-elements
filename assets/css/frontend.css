@@ -118,10 +118,10 @@
     margin: 0;
     padding: 3px;
     border: 2px solid var(--hyw-accent);
-    border-radius: var(--hyw-story-radius, 12px);
+    border-radius: var(--hyw-story-radius, 50%);
     transition: transform .2s ease, box-shadow .2s ease;
 }
-/* Keep the story image square when a narrow Elementor column shrinks the card width. */
+/* Keep story thumbnails at a true 1:1 ratio in narrow Elementor columns. */
 body .hyw-widget.hyw-story-widget .hyw-story-thumb {
     height: auto;
     aspect-ratio: 1;
@@ -135,7 +135,7 @@ body .hyw-widget.hyw-story-widget .hyw-story-thumb {
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: var(--hyw-story-radius, 12px);
+    border-radius: var(--hyw-story-radius, 50%);
     object-fit: cover;
 }
 .hyw-story-title {
@@ -1215,7 +1215,7 @@ body .hyw-widget.hyw-story-widget .hyw-stories > .hyw-story {
 body .hyw-widget.hyw-story-widget .hyw-story-thumb {
     display: block;
     box-sizing: border-box;
-    border-radius: var(--hyw-story-radius, 12px) !important;
+    border-radius: var(--hyw-story-radius, 50%) !important;
     flex: 0 0 auto;
     width: min(var(--hyw-story-size, 82px), 100%) !important;
     max-width: 100% !important;
@@ -1225,7 +1225,7 @@ body .hyw-widget.hyw-story-widget .hyw-story-thumb {
 }
 body .hyw-widget.hyw-story-widget .hyw-story-thumb img {
     display: block;
-    border-radius: var(--hyw-story-radius, 12px) !important;
+    border-radius: var(--hyw-story-radius, 50%) !important;
     width: 100% !important;
     height: 100% !important;
     object-fit: cover;

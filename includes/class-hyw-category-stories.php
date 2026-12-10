@@ -219,7 +219,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             'type' => \Elementor\Controls_Manager::SLIDER,
             'size_units' => ['%', 'px'],
             'range' => ['%' => ['min' => 0, 'max' => 50], 'px' => ['min' => 0, 'max' => 40]],
-            'default' => ['size' => 12, 'unit' => 'px'],
+            'default' => ['size' => 50, 'unit' => '%'],
             'selectors' => ['{{WRAPPER}} .hyw-story-thumb' => '--hyw-story-radius: {{SIZE}}{{UNIT}};'],
         ]);
         $this->add_control('story_ring', [
