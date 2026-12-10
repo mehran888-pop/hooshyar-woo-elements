@@ -207,20 +207,20 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             'tab' => \Elementor\Controls_Manager::TAB_STYLE,
         ]);
         $this->add_responsive_control('story_size', [
-            'label' => __('قطر تصویر استوری', 'hooshyar-woo-elements'),
+            'label' => __('اندازه تصویر استوری', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::SLIDER,
             'size_units' => ['px'],
             'range' => ['px' => ['min' => 48, 'max' => 180]],
             'default' => ['size' => 82],
-            'selectors' => ['{{WRAPPER}} .hyw-story-thumb' => 'width: {{SIZE}}{{UNIT}}; height: {{SIZE}}{{UNIT}};'],
+            'selectors' => ['{{WRAPPER}} .hyw-story-thumb' => '--hyw-story-size: {{SIZE}}{{UNIT}};'],
         ]);
         $this->add_control('story_radius', [
             'label' => __('گردی تصویر', 'hooshyar-woo-elements'),
             'type' => \Elementor\Controls_Manager::SLIDER,
             'size_units' => ['%', 'px'],
             'range' => ['%' => ['min' => 0, 'max' => 50], 'px' => ['min' => 0, 'max' => 40]],
-            'default' => ['size' => 50, 'unit' => '%'],
-            'selectors' => ['{{WRAPPER}} .hyw-story-thumb img' => 'border-radius: {{SIZE}}{{UNIT}};'],
+            'default' => ['size' => 12, 'unit' => 'px'],
+            'selectors' => ['{{WRAPPER}} .hyw-story-thumb' => '--hyw-story-radius: {{SIZE}}{{UNIT}};'],
         ]);
         $this->add_control('story_ring', [
             'label' => __('رنگ حلقه استوری', 'hooshyar-woo-elements'),

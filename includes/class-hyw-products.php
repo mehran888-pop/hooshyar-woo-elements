@@ -745,18 +745,33 @@ class HYW_Products_Widget extends HYW_Widget_Base {
         if (!$quick_view_image) {
             $quick_view_image = $image;
         }
+        $variation_attributes = $is_variable ? $product->get_variation_attributes() : [];
+        $available_variations = ($is_variable && ($show_variations || $show_quick_view || $show_hover_image))
+            ? $product->get_available_variations()
+            : [];
+
         $hover_image = false;
         if ($show_hover_image) {
             $gallery_image_ids = $product->get_gallery_image_ids();
-            if (!empty($gallery_image_ids[0])) {
-                $hover_image = wp_get_attachment_image_url((int) $gallery_image_ids[0], 'woocommerce_thumbnail');
+            $gallery_image_id = !empty($gallery_image_ids[0]) ? (int) $gallery_image_ids[0] : 0;
+            if ($gallery_image_id && $gallery_image_id !== $image_id) {
+                $hover_image = wp_get_attachment_image_url($gallery_image_id, 'woocommerce_thumbnail');
+            }
+            // Variable products can still swap on hover when their first alternate photo
+            // is set on a variation rather than in the parent gallery.
+            if (!$hover_image) {
+                foreach ($available_variations as $available_variation) {
+                    if (!empty($available_variation['image']['src']) && (int) ($available_variation['image_id'] ?? 0) !== $image_id) {
+                        $hover_image = $available_variation['image']['src'];
+                        break;
+                    }
+                }
             }
         }
 
-        $variation_attributes = $is_variable ? $product->get_variation_attributes() : [];
         $variations = [];
-        if ($is_variable && ($show_variations || $show_quick_view)) {
-            foreach ($product->get_available_variations() as $variation) {
+        if ($available_variations) {
+            foreach ($available_variations as $variation) {
                 $variation_image = !empty($variation['image']['src']) ? $variation['image']['src'] : '';
                 $variations[] = [
                     'variation_id' => (int) $variation['variation_id'],
@@ -847,7 +862,7 @@ class HYW_Products_Widget extends HYW_Widget_Base {
             if ($hover_image) {
                 $image_classes .= ' has-hover-image';
             }
-            echo '<div class="' . esc_attr($image_classes) . '"><a href="' . esc_url(get_permalink($id)) . '"><img class="hyw-product-image-primary" loading="lazy" decoding="async" src="' . esc_url($image) . '" data-default-src="' . esc_url($image) . '" alt="' . esc_attr($product->get_name()) . '">';
+            echo '<div class="' . esc_attr($image_classes) . '"><a href="' . esc_url(get_permalink($id)) . '"><img class="hyw-product-image-primary" loading="lazy" decoding="async" src="' . esc_url($image) . '" data-default-src="' . esc_url($image) . '"' . ($hover_image ? ' data-hover-src="' . esc_url($hover_image) . '"' : '') . ' alt="' . esc_attr($product->get_name()) . '">';
             if ($hover_image) {
                 echo '<img class="hyw-product-image-secondary" loading="lazy" decoding="async" src="' . esc_url($hover_image) . '" alt="" aria-hidden="true">';
             }

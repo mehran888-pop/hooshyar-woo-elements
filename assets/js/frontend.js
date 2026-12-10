@@ -125,7 +125,18 @@
         }
         if ($image.length) {
             var defaultImage = $image.attr('data-default-src') || $image.attr('src') || '';
-            $image.attr('src', variation && variation.image ? variation.image : defaultImage);
+            var variationImage = variation && variation.image ? variation.image : '';
+            if ($image.hasClass('hyw-product-image-primary')) {
+                if (variationImage) {
+                    $image.attr('data-variant-src', variationImage);
+                } else {
+                    $image.removeAttr('data-variant-src');
+                }
+                var $gallery = $image.closest('.hyw-product-image');
+                setGalleryImageState($gallery[0], $gallery.is(':hover'));
+            } else {
+                $image.attr('src', variationImage || defaultImage);
+            }
         }
         var $stock = $context.find('.hyw-quick-view-stock').first();
         if ($stock.length) {
@@ -151,6 +162,41 @@
         $button.toggleClass('is-active');
         $button.text($button.hasClass('is-active') ? '♥' : '♡');
         $button.attr('aria-pressed', $button.hasClass('is-active') ? 'true' : 'false');
+    });
+
+    function setGalleryImageState(wrapper, isHover) {
+        if (!wrapper) {
+            return;
+        }
+        var $wrapper = $(wrapper);
+        var $image = $wrapper.find('.hyw-product-image-primary').first();
+        if (!$image.length) {
+            return;
+        }
+        var hoverImage = $image.attr('data-hover-src') || '';
+        var variationImage = $image.attr('data-variant-src') || '';
+        var defaultImage = $image.attr('data-default-src') || '';
+        var isShowingHover = !!(isHover && hoverImage);
+        var nextImage = isShowingHover ? hoverImage : (variationImage || defaultImage);
+        $wrapper.toggleClass('is-hovering', isShowingHover);
+        if (nextImage && $image.attr('src') !== nextImage) {
+            $image.attr('src', nextImage);
+        }
+    }
+
+    $(document).on('mouseenter', '.hyw-product-image.has-hover-image', function () {
+        setGalleryImageState(this, true);
+    });
+    $(document).on('mouseleave', '.hyw-product-image.has-hover-image', function () {
+        setGalleryImageState(this, false);
+    });
+    $(document).on('focusin', '.hyw-product-image.has-hover-image', function () {
+        setGalleryImageState(this, true);
+    });
+    $(document).on('focusout', '.hyw-product-image.has-hover-image', function (event) {
+        if (!event.relatedTarget || !this.contains(event.relatedTarget)) {
+            setGalleryImageState(this, false);
+        }
     });
 
     $(document).on('change', '.hyw-attribute', function () {

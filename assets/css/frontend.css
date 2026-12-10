@@ -72,6 +72,7 @@
     justify-content: center;
     gap: var(--hyw-story-gap-y) var(--hyw-story-gap-x);
     width: 100%;
+    min-width: 0;
     padding: 3px 2px 8px;
     direction: rtl;
 }
@@ -97,7 +98,8 @@
     flex: 0 0 calc((100% - (var(--hyw-items, 8) - 1) * var(--hyw-story-gap-x, 16px)) / var(--hyw-items, 8));
     flex-direction: column;
     align-items: center;
-    min-width: min(78px, 100%);
+    min-width: min(72px, 100%);
+    max-width: 100%;
     padding: 0;
     border: 0;
     background: transparent;
@@ -109,16 +111,17 @@
 }
 .hyw-story-thumb {
     display: block;
+    box-sizing: border-box;
     width: 82px;
     height: 82px;
     max-width: 100%;
     margin: 0;
     padding: 3px;
     border: 2px solid var(--hyw-accent);
-    border-radius: 50%;
+    border-radius: var(--hyw-story-radius, 12px);
     transition: transform .2s ease, box-shadow .2s ease;
 }
-/* Preserve circular story artwork when a narrow Elementor column shrinks the card width. */
+/* Keep the story image square when a narrow Elementor column shrinks the card width. */
 body .hyw-widget.hyw-story-widget .hyw-story-thumb {
     height: auto;
     aspect-ratio: 1;
@@ -132,7 +135,7 @@ body .hyw-widget.hyw-story-widget .hyw-story-thumb {
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 50%;
+    border-radius: var(--hyw-story-radius, 12px);
     object-fit: cover;
 }
 .hyw-story-title {
@@ -142,8 +145,13 @@ body .hyw-widget.hyw-story-widget .hyw-story-thumb {
     color: inherit;
     font-size: 11px;
     font-weight: 650;
-    line-height: 1.65;
-    overflow-wrap: anywhere;
+    line-height: 1.55;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    word-break: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 .hyw-story:focus-visible,
 .hyw-carousel button:focus-visible,
@@ -624,7 +632,7 @@ body .hyw-widget.hyw-story-widget .hyw-story-thumb {
     .hyw-section-subtitle { font-size: 11px; }
     .hyw-products-track { --hyw-items: 2; --hyw-gap-x: 10px; --hyw-gap-y: 10px; }
     .hyw-stories { --hyw-items: 3; --hyw-story-gap-x: 12px; --hyw-story-gap-y: 13px; }
-    .hyw-story-thumb { width: 68px; height: 68px; }
+    .hyw-story-thumb { --hyw-story-size: 68px; }
     .hyw-story-title { margin-top: 6px; font-size: 10px; }
     .hyw-product { border-radius: 11px; }
     .hyw-product--horizontal { flex-direction: column; }
@@ -1195,6 +1203,41 @@ body .hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-start { justify-c
 body .hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-center { justify-content: center; }
 body .hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-end { justify-content: flex-end; }
 
+/* Keep story cards and thumbnails square and readable inside narrow Elementor columns. */
+body .hyw-widget.hyw-story-widget { min-width: 0; }
+body .hyw-widget.hyw-story-widget .hyw-stories > .hyw-story {
+    box-sizing: border-box;
+    flex: 0 0 max(72px, calc((100% - (var(--hyw-items, 8) - 1) * var(--hyw-story-gap-x, 16px)) / var(--hyw-items, 8))) !important;
+    width: max(72px, calc((100% - (var(--hyw-items, 8) - 1) * var(--hyw-story-gap-x, 16px)) / var(--hyw-items, 8))) !important;
+    min-width: min(72px, 100%) !important;
+    max-width: 100% !important;
+}
+body .hyw-widget.hyw-story-widget .hyw-story-thumb {
+    display: block;
+    box-sizing: border-box;
+    border-radius: var(--hyw-story-radius, 12px) !important;
+    flex: 0 0 auto;
+    width: min(var(--hyw-story-size, 82px), 100%) !important;
+    max-width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: visible;
+}
+body .hyw-widget.hyw-story-widget .hyw-story-thumb img {
+    display: block;
+    border-radius: var(--hyw-story-radius, 12px) !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+}
+body .hyw-widget.hyw-story-widget .hyw-story-title {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-align: center;
+}
+
 /* Product gallery swap and quick-view controls */
 .hyw-product-image > a { position: relative; overflow: hidden; }
 .hyw-product-image .hyw-product-image-primary { position: relative; z-index: 0; }
@@ -1209,6 +1252,9 @@ body .hyw-widget.hyw-story-widget .hyw-stories.hyw-story-align-end { justify-con
 .hyw-product-image.has-hover-image:focus-within .hyw-product-image-primary { opacity: 0; }
 .hyw-product-image.has-hover-image:hover .hyw-product-image-secondary,
 .hyw-product-image.has-hover-image:focus-within .hyw-product-image-secondary { opacity: 1; }
+/* With JavaScript active the primary image itself is swapped, avoiding a blank lazy-loaded overlay. */
+.hyw-product-image.has-hover-image.is-hovering .hyw-product-image-primary { opacity: 1 !important; }
+.hyw-product-image.has-hover-image.is-hovering .hyw-product-image-secondary { opacity: 0 !important; }
 .hyw-quick-view-button {
     position: absolute;
     z-index: 3;

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Hooshyar WooCommerce Elements
  * Description: ابزارک‌های حرفه‌ای ووکامرس و محتوایی برای Elementor؛ محصولات، هیرو، مقالات و برندها.
- * Version: 1.3.0
+ * Version: 1.3.1
  * Author: Hooshyar
  * Text Domain: hooshyar-woo-elements
  * Requires Plugins: woocommerce, elementor
@@ -10,7 +10,7 @@
 if (!defined('ABSPATH')) exit;
 
 final class HYW_Elements_Plugin {
-    const VERSION = '1.3.0';
+    const VERSION = '1.3.1';
     private static $instance = null;
 
     public static function instance() {
@@ -32,7 +32,11 @@ final class HYW_Elements_Plugin {
         add_action('wp_ajax_nopriv_hyw_add_to_cart', [$this, 'ajax_add_to_cart']);
         add_action('wp_ajax_hyw_load_products', [$this, 'ajax_load_products']);
         add_action('wp_ajax_nopriv_hyw_load_products', [$this, 'ajax_load_products']);
-        add_action('wp_enqueue_scripts', [$this, 'register_assets']);
+        // Register dependencies immediately so Elementor never resolves an unregistered handle.
+        $this->register_assets();
+        // Enqueue the shared widget assets on the front end as a reliable fallback for
+        // Elementor templates, editor previews, and third-party render pipelines.
+        add_action('wp_enqueue_scripts', [$this, 'enqueue_assets'], 20);
         add_filter('elementor/fonts/additional_fonts', [$this, 'register_elementor_fonts']);
 
         if (did_action('elementor/init')) {
@@ -65,13 +69,9 @@ final class HYW_Elements_Plugin {
         echo '<div class="notice notice-warning"><p><strong>Hooshyar WooCommerce Elements:</strong> برای استفاده، افزونه‌های WooCommerce و Elementor باید فعال باشند.</p></div>';
     }
 
-    public function register_assets() {
-        $style_path = __DIR__ . '/assets/css/frontend.css';
-        $script_path = __DIR__ . '/assets/js/frontend.js';
-        $style_version = is_file($style_path) ? (string) filemtime($style_path) : self::VERSION;
-        $script_version = is_file($script_path) ? (string) filemtime($script_path) : self::VERSION;
-        wp_register_style('hyw-elements', plugins_url('assets/css/frontend.css', __FILE__), [], $style_version);
-        wp_register_script('hyw-elements', plugins_url('assets/js/frontend.js', __FILE__), ['jquery'], $script_version, true);
+    public function enqueue_assets() {
+        // Nonce helpers are pluggable and are guaranteed to be available at this point,
+        // while register_assets() intentionally runs early for Elementor dependencies.
         wp_localize_script('hyw-elements', 'HYWElements', [
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('hyw_add_to_cart'),
@@ -79,6 +79,17 @@ final class HYW_Elements_Plugin {
             'error' => __('افزودن محصول انجام نشد. دوباره تلاش کنید.', 'hooshyar-woo-elements'),
             'choose' => __('ابتدا ویژگی‌های محصول را انتخاب کنید.', 'hooshyar-woo-elements'),
         ]);
+        wp_enqueue_style('hyw-elements');
+        wp_enqueue_script('hyw-elements');
+    }
+
+    public function register_assets() {
+        $style_path = __DIR__ . '/assets/css/frontend.css';
+        $script_path = __DIR__ . '/assets/js/frontend.js';
+        $style_version = self::VERSION . '.' . (is_file($style_path) ? (string) filemtime($style_path) : '0');
+        $script_version = self::VERSION . '.' . (is_file($script_path) ? (string) filemtime($script_path) : '0');
+        wp_register_style('hyw-elements', plugins_url('assets/css/frontend.css', __FILE__), [], $style_version);
+        wp_register_script('hyw-elements', plugins_url('assets/js/frontend.js', __FILE__), ['jquery'], $script_version, true);
     }
 
     /**
