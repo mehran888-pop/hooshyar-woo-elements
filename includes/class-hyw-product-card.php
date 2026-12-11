@@ -32,7 +32,8 @@ final class HYW_Product_Card {
     }
 
     private static function cart_icon() {
-        return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
+        // The drawing spans x 3..22; the view box starts at 0.5 so that it sits exactly in the middle of the icon box.
+        return '<svg viewBox="0.5 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
     }
 
     public static function render($product, $s, $template = 'stack') {

@@ -6,6 +6,9 @@
 (function ($, w, d) {
   'use strict';
 
+  // Version of this file; the page compares it with the installed plugin version (see HYW_Plugin::print_asset_guard).
+  w.HYWElementsJS = '2.0.7';
+
   var L = w.HYWElements || {};
   var UNITS = L.units || { d: 'روز', h: 'ساعت', m: 'دقیقه', s: 'ثانیه' };
 
@@ -164,6 +167,7 @@
             $btn.addClass('added');
             // WooCommerce's script adds its "view cart" link on the event above; without it, say it here.
             if (!wcScript) notice($card, L.added || '', false);
+            else $card.find('.hyw-feedback').removeClass('is-visible is-error').text(''); // e.g. an earlier "choose the options first"
             return;
           }
           $btn.addClass('is-added');

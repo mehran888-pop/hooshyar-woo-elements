@@ -169,6 +169,7 @@ final class HYW_Elements_Plugin {
         add_action('wp_ajax_hyw_load_products', [$this, 'ajax_load_products']);
         add_action('wp_ajax_nopriv_hyw_load_products', [$this, 'ajax_load_products']);
         add_action('wp_enqueue_scripts', [$this, 'register_assets'], 5);
+        add_action('wp_footer', [$this, 'print_asset_guard'], 100);
         add_action('elementor/frontend/after_register_scripts', [$this, 'register_assets']);
         add_action('elementor/frontend/after_register_styles', [$this, 'register_assets']);
         add_action('elementor/editor/after_enqueue_styles', [$this, 'enqueue_editor_styles']);
@@ -305,11 +306,12 @@ final class HYW_Elements_Plugin {
         return did_action('init') || did_action('wp_enqueue_scripts') || did_action('admin_enqueue_scripts') || did_action('login_enqueue_scripts');
     }
 
+    const STYLES = ['hyw-elements' => 'assets/css/frontend.css', 'hyw-hero' => 'assets/css/hero.css', 'hyw-articles' => 'assets/css/articles.css', 'hyw-brands' => 'assets/css/brands.css'];
+
     public function register_assets() {
         if (!self::can_register_assets()) return;
         if (wp_style_is('hyw-elements', 'registered') && wp_script_is('hyw-elements', 'registered')) return;
-        $styles = ['hyw-elements' => 'assets/css/frontend.css', 'hyw-hero' => 'assets/css/hero.css', 'hyw-articles' => 'assets/css/articles.css', 'hyw-brands' => 'assets/css/brands.css'];
-        foreach ($styles as $handle => $path) {
+        foreach (self::STYLES as $handle => $path) {
             wp_register_style($handle, plugins_url($path, HYW_ELEMENTS_FILE), $handle === 'hyw-elements' ? [] : ['hyw-elements'], $this->asset_version($path));
         }
         // hyw-core: dependency-free engine (carousel, reveal, tilt, hero, story modal).
@@ -328,6 +330,60 @@ final class HYW_Elements_Plugin {
             'ended' => __('پایان تخفیف', 'hooshyar-woo-elements'),
             'units' => ['d' => __('روز', 'hooshyar-woo-elements'), 'h' => __('ساعت', 'hooshyar-woo-elements'), 'm' => __('دقیقه', 'hooshyar-woo-elements'), 's' => __('ثانیه', 'hooshyar-woo-elements')],
         ]);
+    }
+
+    /**
+     * Guard against plugin files served from an outdated cache (browser, CDN, CSS/JS optimiser) next to
+     * fresh markup. That mix is what makes a fix "not arrive" after an update. A few lines of script,
+     * printed with the page so they always belong to the installed version, do three things:
+     *  - they compare the version written inside frontend.css with the installed one and, when it differs,
+     *    load a fresh copy of the plugin's stylesheets on top of the cached one;
+     *  - on a WooCommerce-native buy button they hand the chosen quantity to WooCommerce and keep an
+     *    outdated frontend.js (which knows nothing about that button) from adding the product a second
+     *    time: the old handler leaves a button alone while it carries the class "is-loading";
+     *  - they tell an administrator (and nobody else) that the cache needs to be cleared.
+     * Switch it off with: add_filter('hyw_elements_asset_guard', '__return_false');
+     */
+    public function print_asset_guard() {
+        if (!self::can_register_assets() || !apply_filters('hyw_elements_asset_guard', true)) return;
+        $styles = [];
+        foreach (self::STYLES as $handle => $path) {
+            if (!wp_style_is($handle, 'done') && !wp_style_is($handle, 'enqueued')) continue;
+            $file = HYW_ELEMENTS_DIR . '/' . $path;
+            $styles[] = add_query_arg(['ver' => HYW_ELEMENTS_VERSION, 'hyw-fresh' => is_readable($file) ? (string) filemtime($file) : '1'], plugins_url($path, HYW_ELEMENTS_FILE));
+        }
+        $has_script = wp_script_is('hyw-elements', 'done') || wp_script_is('hyw-elements', 'enqueued');
+        if (!$styles && !$has_script) return;
+        $config = [
+            'v' => HYW_ELEMENTS_VERSION,
+            'm' => 'v' . str_replace('.', '-', HYW_ELEMENTS_VERSION),
+            'css' => $styles,
+            'js' => $has_script,
+            'note' => current_user_can('manage_options')
+                /* translators: %s: plugin version */
+                ? sprintf(__('هوشیار ووکامرس: فایل‌های CSS یا JS این افزونه از کش قدیمی بارگذاری شده‌اند و با نسخه نصب‌شده (%s) یکی نیستند. کش سایت، افزونه بهینه‌ساز و CDN را پاک کنید. این پیام فقط به مدیر سایت نمایش داده می‌شود.', 'hooshyar-woo-elements'), HYW_ELEMENTS_VERSION)
+                : '',
+        ];
+        $script = <<<'JS'
+(function(w,d,c){
+function onBuy(e){var t=e.target&&e.target.closest?e.target.closest('.hyw-add-cart[data-hyw-native]'):null;if(!t||!w.wc_add_to_cart_params)return;
+var k=t.closest('.hyw-product'),i=k?k.querySelector('.hyw-qty-input'):null,q=i?Math.max(1,parseInt(i.value,10)||1):0;
+if(q){t.setAttribute('data-quantity',q);if(w.jQuery)w.jQuery(t).data('quantity',q)}
+if(w.HYWElementsJS!==c.v){t.classList.add('is-loading');w.setTimeout(function(){t.classList.remove('is-loading')},0)}}
+d.addEventListener('click',onBuy,true);
+function check(){try{var el=d.querySelector('.hyw-widget'),stale=[];if(!el||!w.getComputedStyle)return;var s=w.getComputedStyle(el);
+if(c.css.length&&s.getPropertyValue('--hyw-accent').trim()&&s.getPropertyValue('--hyw-css').trim()!==c.m){stale.push('CSS');c.css.forEach(function(u){var l=d.createElement('link');l.rel='stylesheet';l.href=u;l.setAttribute('data-hyw-fresh','1');d.head.appendChild(l)})}
+if(c.js&&((w.HYWElements&&w.HYWElementsJS!==c.v)||(w.HYW&&w.HYW.version!==c.v)))stale.push('JS');
+if(!stale.length)return;
+if(w.console&&console.warn)console.warn('Hooshyar WooCommerce Elements '+c.v+': outdated '+stale.join(' + ')+' served from a cache. Purge the site, optimiser and CDN caches.');
+if(!c.note)return;try{if(w.sessionStorage.getItem('hywStale')===c.v)return}catch(x){}
+var n=d.createElement('div'),b=d.createElement('button');n.setAttribute('role','alert');n.setAttribute('dir','rtl');n.style.cssText='position:fixed;z-index:999999;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;padding:12px 14px;border-radius:10px;background:#1f2329;color:#fff;font-size:13px;line-height:1.9;text-align:start;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:flex-start';
+n.appendChild(d.createTextNode(c.note+' ['+stale.join(' + ')+']'));b.type='button';b.textContent='×';b.setAttribute('aria-label','close');b.style.cssText='flex:0 0 auto;border:0;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0 4px';
+b.addEventListener('click',function(){n.remove();try{w.sessionStorage.setItem('hywStale',c.v)}catch(x){}});n.appendChild(b);d.body.appendChild(n)}catch(x){}}
+if(d.readyState==='complete')w.setTimeout(check,0);else w.addEventListener('load',function(){w.setTimeout(check,0)});
+})(window,document,
+JS;
+        echo "\n<script id=\"hyw-asset-guard\">" . $script . wp_json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ");</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static script plus JSON-encoded data.
     }
 
     /** Preview iframe: load everything so freshly dropped widgets are styled before their depends are resolved. */

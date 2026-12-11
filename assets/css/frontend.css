@@ -6,7 +6,11 @@
  */
 
 /* ============================== 1. Tokens ============================== */
+/* --hyw-css names the plugin version this file belongs to (set it on every release, together with the two
+   script markers). The page compares it with the installed version; a file served from an outdated cache
+   is then replaced by a fresh copy (HYW_Plugin::print_asset_guard). */
 .hyw-widget{
+  --hyw-css:v2-0-7;
   --hyw-accent:#c49a52;--hyw-on-accent:#fff;--hyw-ink:#1f2329;--hyw-muted:#7a818c;--hyw-line:#e9ebef;--hyw-surface:#f5f6f8;
   --hyw-card-bg:#fff;--hyw-card-border:1px solid var(--hyw-line);--hyw-card-shadow:none;--hyw-card-shadow-hover:0 14px 34px rgba(23,32,43,.11);
   --hyw-radius:16px;--hyw-gap:16px;--hyw-cols:2;--hyw-ratio:1/1;--hyw-fit:cover;--hyw-body-pad:14px;--hyw-img-bg:var(--hyw-surface);--hyw-img-radius:0px;
@@ -143,7 +147,8 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-add-cart.is-added{background-color:#15803d;color:#fff}
 /* "View cart" link WooCommerce adds after its own button: a quiet line under the row instead of a second button. */
 .hyw-buy-row:not(.is-compact){flex-wrap:wrap}
-.hyw-buy-row:not(.is-compact) .hyw-add-cart{flex:1 1 0}
+/* Never narrower than the icon plus its breathing room: in a very narrow card the button moves to its own line instead. */
+.hyw-buy-row:not(.is-compact) .hyw-add-cart{flex:1 1 0;min-width:34px}
 .hyw-buy-row .added_to_cart{flex:1 0 100%;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--hyw-accent);font-size:12px;font-weight:600;line-height:1.7;text-align:center;text-decoration:none;box-shadow:none}
 .hyw-buy-row.is-compact .added_to_cart{display:none}
 .hyw-add-cart.is-unavailable{opacity:.5}
