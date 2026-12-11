@@ -33,7 +33,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         $this->c_size('hscroll_item_width', __('عرض هر کارت در پیمایش افقی', 'hooshyar-woo-elements'), ['{{WRAPPER}} .hyw-widget' => '--hyw-hscroll-item:{{SIZE}}{{UNIT}};'], [120, 520], ['px', '%'], ['condition' => ['layout' => 'horizontal_scroll']]);
         $this->add_control('story_alignment', ['label' => __('تراز استوری‌ها', 'hooshyar-woo-elements'), 'type' => HYW_CM::CHOOSE, 'options' => [
             'right' => ['title' => __('راست', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-right'], 'center' => ['title' => __('وسط', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-center'], 'left' => ['title' => __('چپ', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-left'],
-        ], 'default' => 'center', 'selectors' => ['{{WRAPPER}} .hyw-stories' => 'justify-content:{{VALUE}};'], 'condition' => ['layout' => 'stories']]);
+        ], 'default' => 'center', 'condition' => ['layout' => 'stories']]); // printed as a class in render(), not as generated Elementor CSS
         $this->add_control('image_ratio', ['label' => __('نسبت تصویر', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'default' => '', 'options' => ['' => __('پیش‌فرض چیدمان', 'hooshyar-woo-elements'), '1/1' => '1:1', '4/5' => '4:5', '3/4' => '3:4', '4/3' => '4:3', '16/9' => '16:9'], 'selectors' => ['{{WRAPPER}} .hyw-widget' => '--hyw-ratio:{{VALUE}};'], 'condition' => ['layout!' => 'stories']]);
         $this->add_control('image_crop', ['label' => __('نحوه برش تصویر', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'default' => '', 'options' => ['' => __('پر کردن قاب (Cover)', 'hooshyar-woo-elements'), 'contain' => __('نمایش کامل (Contain)', 'hooshyar-woo-elements')], 'selectors' => ['{{WRAPPER}} .hyw-widget' => '--hyw-fit:{{VALUE}};']]);
         $this->add_control('image_size', ['label' => __('اندازه تصویر', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'options' => ['thumbnail' => __('کوچک', 'hooshyar-woo-elements'), 'medium' => __('متوسط', 'hooshyar-woo-elements'), 'large' => __('بزرگ', 'hooshyar-woo-elements')], 'default' => 'medium']);
@@ -134,7 +134,7 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             $this->render_item($items[$i], $i, $this->template_for($layout, $i), $s, $is_story, $link_text, $size);
         };
         if ($layout === 'stories') {
-            echo '<div class="hyw-stories" role="list" aria-label="' . esc_attr__('استوری دسته‌بندی محصولات', 'hooshyar-woo-elements') . '">';
+            echo '<div class="hyw-stories hyw-stories--' . $this->story_align($s) . '" role="list" aria-label="' . esc_attr__('استوری دسته‌بندی محصولات', 'hooshyar-woo-elements') . '">';
             for ($i = 0; $i < count($items); $i++) $render_item($i);
             echo '</div>';
         } else {
@@ -144,6 +144,20 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             echo '<script type="application/json" class="hyw-story-data">' . wp_json_encode($stories, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . '</script>';
         }
         echo '</div>';
+    }
+
+    /**
+     * Alignment of the stories row as a class of our own markup: start | center | end.
+     * It is deliberately not left to Elementor's generated page CSS, so the row looks the same on the
+     * live page as in the editor even when that CSS file is stale, cached or not loaded at all.
+     */
+    private function story_align($s) {
+        $align = isset($s['story_alignment']) && is_string($s['story_alignment']) ? $s['story_alignment'] : 'center';
+        if ($align === 'flex-start' || $align === 'start') return 'start';
+        if ($align === 'flex-end' || $align === 'end') return 'end';
+        if ($align === 'right') return is_rtl() ? 'start' : 'end';
+        if ($align === 'left') return is_rtl() ? 'end' : 'start';
+        return 'center';
     }
 
     private function image_html($item, $size, $class = 'hyw-cat-img') {
