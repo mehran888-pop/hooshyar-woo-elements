@@ -13,6 +13,9 @@ final class HYW_Elements_Plugin {
 
     private static $instance = null;
     private $missing = [];
+    private $rest_json = '';
+    private $rest_flushed = false;
+    private $rest_served = false;
 
     public static function instance() { return self::$instance ?: (self::$instance = new self()); }
 
@@ -23,7 +26,51 @@ final class HYW_Elements_Plugin {
             $this->keep_json_clean();
             add_action('init', [$this, 'raise_editor_memory'], 0);
             add_action('rest_api_init', [$this, 'keep_json_clean'], 0);
+            // Elementor's own AJAX layer already skips text printed in front of its answers; REST has no such net.
+            if (!(defined('DOING_AJAX') && DOING_AJAX)) {
+                ob_start([$this, 'finish_rest_response']);
+                add_filter('rest_pre_serve_request', [$this, 'collect_rest_json'], PHP_INT_MAX);
+            }
         }
+    }
+
+    /**
+     * Second line of defence for the editor's REST requests. Turning display_errors off does not help
+     * when a theme or plugin switches it back on, or simply prints text. Everything printed during the
+     * request is therefore held in a buffer; the JSON document WordPress sends is remembered separately,
+     * and when the request ends only that document is released. If WordPress never gets to send JSON
+     * (a fatal error, a file download, another plugin serving the request) the output is left untouched.
+     */
+    public function collect_rest_json($served) {
+        if (!$served) {
+            $this->rest_served = true;
+            ob_start([$this, 'remember_rest_json']);
+        }
+        return $served;
+    }
+
+    public function remember_rest_json($buffer, $phase = 0) {
+        if (!($phase & PHP_OUTPUT_HANDLER_CLEAN)) $this->rest_json .= $buffer;
+        return $buffer;
+    }
+
+    public function finish_rest_response($buffer, $phase = 0) {
+        if (!($phase & PHP_OUTPUT_HANDLER_FINAL)) {
+            if (!($phase & PHP_OUTPUT_HANDLER_CLEAN)) $this->rest_flushed = true; // already on its way to the browser
+            return $buffer;
+        }
+        // Not served by WordPress' REST server (fatal error, download, another handler): leave it alone.
+        if ($this->rest_flushed || !$this->rest_served || $buffer === $this->rest_json) return $buffer;
+        // An empty $rest_json is a response without a body (204, HEAD): then nothing at all may be sent.
+        $at = $this->rest_json === '' ? 0 : strpos($buffer, $this->rest_json);
+        if ($at === false) return $buffer;
+        $extra = substr($buffer, 0, $at) . ' ' . substr($buffer, $at + strlen($this->rest_json));
+        $extra = trim((string) preg_replace('/\s+/', ' ', strip_tags($extra)));
+        if ($extra !== '') {
+            $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+            error_log('Hooshyar WooCommerce Elements: removed text printed around the JSON response of ' . substr($uri, 0, 160) . ' => ' . substr($extra, 0, 400)); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+        }
+        return $this->rest_json;
     }
 
     /**
@@ -98,12 +145,43 @@ final class HYW_Elements_Plugin {
         add_action('elementor/editor/after_enqueue_styles', [$this, 'enqueue_editor_styles']);
         add_action('elementor/preview/enqueue_styles', [$this, 'enqueue_preview_assets']);
         add_action('elementor/elements/categories_registered', [$this, 'register_category']);
+        add_action('elementor/editor/wp_head', [$this, 'print_editor_doctor'], 1);
 
         if (did_action('elementor/init')) {
             $this->load_elementor_widgets();
         } else {
             add_action('elementor/init', [$this, 'load_elementor_widgets'], 20);
         }
+    }
+
+    /**
+     * Prints the "editor doctor" in the head of the Elementor editor: a small script that stays silent
+     * while the editor opens normally and, when the editor is stuck on its loading screen, shows which
+     * background response broke it. It is inlined so that it runs before Elementor's own scripts.
+     * Switch it off with: add_filter('hyw_elements_editor_doctor', '__return_false');
+     */
+    public function print_editor_doctor() {
+        if (!apply_filters('hyw_elements_editor_doctor', true)) return;
+        $file = HYW_ELEMENTS_DIR . '/assets/js/editor-doctor.js';
+        $js = is_readable($file) ? (string) file_get_contents($file) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions
+        if ($js === '' || stripos($js, '</script') !== false) return;
+        $theme = wp_get_theme();
+        $config = [
+            'plugin' => HYW_ELEMENTS_VERSION,
+            'wp' => get_bloginfo('version'),
+            'elementor' => defined('ELEMENTOR_VERSION') ? ELEMENTOR_VERSION : '',
+            'pro' => defined('ELEMENTOR_PRO_VERSION') ? ELEMENTOR_PRO_VERSION : '',
+            'wc' => defined('WC_VERSION') ? WC_VERSION : '',
+            'php' => PHP_VERSION,
+            'memory' => (string) ini_get('memory_limit'),
+            'wpMemory' => defined('WP_MEMORY_LIMIT') ? (string) WP_MEMORY_LIMIT : '',
+            'wpMaxMemory' => defined('WP_MAX_MEMORY_LIMIT') ? (string) WP_MAX_MEMORY_LIMIT : '',
+            'display' => (string) ini_get('display_errors'),
+            'theme' => $theme->get('Name') . ' ' . $theme->get('Version') . ' (' . get_stylesheet() . ')',
+            'wait' => (int) apply_filters('hyw_elements_editor_doctor_wait', 25),
+        ];
+        echo '<script id="hyw-editor-doctor-config">window.HYWDoctorConfig=' . wp_json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>' . "\n";
+        echo '<script id="hyw-editor-doctor-js">' . $js . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own static file.
     }
 
     /** Widget classes extend \Elementor\Widget_Base, so they are only loaded once Elementor is fully initialised. */
