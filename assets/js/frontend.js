@@ -7,7 +7,7 @@
   'use strict';
 
   // Version of this file; the page compares it with the installed plugin version (see HYW_Plugin::print_asset_guard).
-  w.HYWElementsJS = '2.0.8';
+  w.HYWElementsJS = '2.0.9';
 
   var L = w.HYWElements || {};
   var UNITS = L.units || { d: 'روز', h: 'ساعت', m: 'دقیقه', s: 'ثانیه' };
@@ -114,14 +114,70 @@
     return { id: match.variation_id, attrs: attrs, match: match };
   }
 
+  function buyable(v) { return !!(v && v.is_in_stock && v.is_purchasable); }
+
+  /**
+   * A value that no in-stock variation offers cannot be chosen. Each value is checked against the values
+   * already picked for the other attributes, so with "colour: red" chosen only the sizes red is in stock in
+   * stay selectable. A choice that became impossible is cleared.
+   */
+  function refreshOptions($card) {
+    var vars = cardVariations($card), $fields = $card.find('.hyw-attribute'), pass, changed;
+    if (!$fields.length) return;
+    for (pass = 0; pass <= $fields.length; pass++) {
+      changed = false;
+      $fields.each(function () {
+        var sel = this, field = sel.getAttribute('data-attribute'), others = {};
+        $fields.each(function () { if (this !== sel && this.value) others[this.getAttribute('data-attribute')] = this.value; });
+        Array.prototype.forEach.call(sel.options, function (opt) {
+          if (!opt.value) return;
+          if (opt.getAttribute('data-label') === null) opt.setAttribute('data-label', opt.textContent);
+          var ok = vars.some(function (v) {
+            if (!buyable(v)) return false;
+            var a = v.attributes || {};
+            if (a[field] && a[field] !== opt.value) return false;
+            return Object.keys(others).every(function (k) { return !a[k] || a[k] === others[k]; });
+          });
+          var label = opt.getAttribute('data-label') + (ok ? '' : ' — ' + (L.outOfStock || ''));
+          opt.disabled = !ok;
+          if (opt.textContent !== label) opt.textContent = label;
+        });
+        if (sel.value && sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].disabled) { sel.value = ''; changed = true; }
+      });
+      if (!changed) break;
+    }
+  }
+
+  /** Stock of the chosen variation, written under the buy button, and the quantity limit that goes with it. */
+  function showVariationStock($card, match) {
+    var $line = $card.find('.hyw-variation-stock').first(), $qty = $card.find('.hyw-qty-input').first(), text = '', out = false;
+    if (match) {
+      out = !buyable(match);
+      if (out) text = L.outOfStock || '';
+      else if (match.backorder) text = L.backorder || '';
+      else if (typeof match.stock === 'number' && match.stock > 0) text = (L.stockQty || '%s').replace('%s', String(match.stock));
+      else text = L.inStock || '';
+    }
+    if ($line.length) $line.text(text).toggleClass('is-visible', !!text).toggleClass('is-out', out);
+    if ($qty.length) {
+      if ($qty.data('hywMax') === undefined) $qty.data('hywMax', $qty.attr('max') || '');
+      var max = match && match.max_qty ? String(match.max_qty) : $qty.data('hywMax');
+      if (max) $qty.attr('max', max); else $qty.removeAttr('max');
+      if (max && parseInt($qty.val(), 10) > parseInt(max, 10)) $qty.val(max).trigger('change');
+    }
+  }
+
   $(d).on('change', '.hyw-attribute', function () {
-    var $card = $(this).closest('.hyw-product'), $price = $card.find('[data-price-wrap]').first(), v = getVariation($card);
+    var $card = $(this).closest('.hyw-product'), $price = $card.find('[data-price-wrap]').first();
+    refreshOptions($card);
+    var v = getVariation($card);
+    showVariationStock($card, v && v.match ? v.match : null);
     if ($price.length && $price.data('hywOriginal') === undefined) $price.data('hywOriginal', $price.html());
     if (v && v.match) {
       if ($price.length && v.match.price_html) $price.html(v.match.price_html);
-      var buyable = v.match.is_in_stock && v.match.is_purchasable;
-      $card.find('.hyw-add-cart').toggleClass('is-unavailable', !buyable);
-      if (!buyable) notice($card, L.error || '', true);
+      var canBuy = buyable(v.match);
+      $card.find('.hyw-add-cart').toggleClass('is-unavailable', !canBuy);
+      if (!canBuy) notice($card, L.unavailable || L.error || '', true);
     } else {
       if ($price.length && $price.data('hywOriginal') !== undefined) $price.html($price.data('hywOriginal'));
       // Every attribute is chosen but no variation matches: that combination is not sold.
@@ -154,7 +210,12 @@
         return;
       }
     }
+    // "After adding" setting of the widget: go to the cart / checkout as soon as the product is in the cart.
+    var go = $card.attr('data-after-add'), goUrl = go === 'checkout' ? L.checkoutUrl : (go === 'cart' ? L.cartUrl : ''), leaving = false;
     var payload = { action: 'hyw_add_to_cart', nonce: L.nonce, product_id: id, quantity: qty, variation_id: v.id, variation: v.attrs };
+    // Inside the Elementor editor the preview stays where it is.
+    if (d.body.classList.contains('elementor-editor-active') || (w.elementorFrontend && w.elementorFrontend.isEditMode && w.elementorFrontend.isEditMode())) goUrl = '';
+    if (goUrl) payload.after = go;
     $btn.prop('disabled', true).addClass('is-loading').attr('aria-busy', 'true');
     // The same events WooCommerce fires, so a theme's cart effect also runs for products added from here.
     $(d.body).trigger('adding_to_cart', [$btn, payload]);
@@ -162,7 +223,10 @@
       .done(function (resp) {
         if (resp && resp.fragments) {
           $.each(resp.fragments, function (selector, html) { $(selector).replaceWith(html); });
+          // WooCommerce's script announces the new cart contents itself on "added_to_cart"; without it, do it here.
+          if (!wcScript) $(d.body).trigger('wc_fragments_loaded');
           $(d.body).trigger('added_to_cart', [resp.fragments, resp.cart_hash, $btn]);
+          if (goUrl) { leaving = true; w.location.assign(goUrl); return; }
           if (themeEffect) {
             $btn.addClass('added');
             // WooCommerce's script adds its "view cart" link on the event above; without it, say it here.
@@ -183,7 +247,13 @@
         var m = xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message;
         notice($card, m || L.error || '', true);
       })
-      .always(function () { $btn.prop('disabled', false).removeClass('is-loading').removeAttr('aria-busy'); });
+      // While the browser is on its way to the cart the button stays busy, so it cannot be pressed twice.
+      .always(function () { if (!leaving) $btn.prop('disabled', false).removeClass('is-loading').removeAttr('aria-busy'); });
+  });
+
+  // Back from the cart page: a page the browser kept in memory must not show the button still busy.
+  w.addEventListener('pageshow', function (e) {
+    if (e.persisted) $('.hyw-add-cart.is-loading').prop('disabled', false).removeClass('is-loading').removeAttr('aria-busy');
   });
 
   /* ---------------- Second image on hover ---------------- */
@@ -229,6 +299,7 @@
           var $new = $($.parseHTML(String(data.html).trim(), d, false)).filter('*');
           $target.append($new);
           paintFavs($target);
+          initVariations($new);
           updateSaleTimers();
           if (w.HYW && w.HYW.init) w.HYW.init($widget[0]);
           var hs = $target.closest('[data-hyw-hscroll]')[0];
@@ -267,7 +338,13 @@
     });
   }
 
-  function boot(scope) { paintFavs(scope || d); initAutoLoad(scope || d); updateSaleTimers(); }
+  function initVariations(scope) { $(scope || d).find('.hyw-product[data-variable="1"]').addBack('.hyw-product[data-variable="1"]').each(function () {
+      var $card = $(this), $picked = $card.find('.hyw-attribute').filter(function () { return !!this.value; });
+      // A choice the browser restored (back button, reload) gets its price and stock line like a fresh one.
+      if ($picked.length) $picked.first().trigger('change'); else refreshOptions($card);
+    });
+  }
+  function boot(scope) { paintFavs(scope || d); initVariations(scope || d); initAutoLoad(scope || d); updateSaleTimers(); }
   $(function () { boot(d); });
   d.documentElement.addEventListener('hyw:ready', function (e) { boot(e.target && e.target.nodeType === 1 ? e.target : d); });
 })(jQuery, window, document);

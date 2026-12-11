@@ -105,6 +105,7 @@ class HYW_Products_Widget extends HYW_Widget_Base {
         $this->c_switch('hover_image', __('تغییر تصویر با Hover (تصویر اول گالری محصول)', 'hooshyar-woo-elements'), 'yes', ['condition' => ['show_image' => 'yes']]);
         $this->c_heading('elements_buy_heading', __('خرید از روی کارت', 'hooshyar-woo-elements'));
         $this->c_switch('show_variations', __('انتخاب ویژگی محصول متغیر روی کارت', 'hooshyar-woo-elements'), 'yes', ['condition' => ['show_add_to_cart' => 'yes']]);
+        $this->c_switch('show_stock_qty', __('نمایش تعداد موجودی انبار پس از انتخاب ویژگی', 'hooshyar-woo-elements'), 'yes', ['condition' => ['show_add_to_cart' => 'yes', 'show_variations' => 'yes'], 'description' => __('با انتخاب ویژگی (مثلاً سایز)، تعداد موجودی همان متغیر زیر دکمه خرید نوشته می‌شود. متغیرهای ناموجود در فهرست قابل انتخاب نیستند.', 'hooshyar-woo-elements')]);
         $this->c_switch('show_quantity', __('کنترل تعداد', 'hooshyar-woo-elements'), 'yes', ['condition' => ['show_add_to_cart' => 'yes']]);
         $this->c_switch('show_cart_text', __('نمایش متن دکمه خرید', 'hooshyar-woo-elements'), 'yes', ['condition' => ['show_add_to_cart' => 'yes'], 'description' => __('خاموش = فقط آیکون سبد، درست وسط دکمه. اگر متن در دکمه جا نشود (مثلاً در موبایل) هم خودکار فقط آیکون می‌ماند.', 'hooshyar-woo-elements')]);
         $this->add_control('cart_text', ['label' => __('متن دکمه خرید', 'hooshyar-woo-elements'), 'type' => HYW_CM::TEXT, 'default' => __('افزودن به سبد', 'hooshyar-woo-elements'), 'condition' => ['show_add_to_cart' => 'yes', 'show_cart_text' => 'yes']]);
@@ -112,6 +113,12 @@ class HYW_Products_Widget extends HYW_Widget_Base {
             'theme' => __('از قالب (دکمه و رویدادهای استاندارد ووکامرس)', 'hooshyar-woo-elements'),
             'plugin' => __('افکت خود افزونه (پیام زیر کارت و دکمه سبز)', 'hooshyar-woo-elements'),
         ], 'condition' => ['show_add_to_cart' => 'yes'], 'description' => __('در حالت «از قالب» محصول با همان دکمه استاندارد ووکامرس اضافه می‌شود تا افکت قالب شما (باز شدن سبد، پرواز تصویر، پیام و…) اجرا شود.', 'hooshyar-woo-elements')]);
+        $this->add_control('after_add', ['label' => __('پس از افزودن به سبد خرید', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'default' => 'cart', 'options' => [
+            'cart' => __('رفتن به صفحه سبد خرید', 'hooshyar-woo-elements'),
+            'checkout' => __('رفتن به صفحه تسویه حساب', 'hooshyar-woo-elements'),
+            'stay' => __('ماندن در همین صفحه', 'hooshyar-woo-elements'),
+            'wc' => __('طبق تنظیم ووکامرس', 'hooshyar-woo-elements'),
+        ], 'condition' => ['show_add_to_cart' => 'yes'], 'description' => __('«طبق تنظیم ووکامرس» یعنی گزینه «انتقال به سبد خرید پس از افزودن موفق» در ووکامرس ← پیکربندی ← محصولات.', 'hooshyar-woo-elements')]);
         $this->c_switch('show_sale_timer', __('تایمر تخفیف فعال باشد', 'hooshyar-woo-elements'), 'yes', ['condition' => ['show_countdown' => 'yes']]);
         $this->add_control('sale_end_override', ['label' => __('زمان پایان کمپین', 'hooshyar-woo-elements'), 'type' => HYW_CM::DATE_TIME, 'default' => '', 'condition' => ['show_countdown' => 'yes'], 'description' => __('برای محصولاتی که زمان پایان تخفیف ندارند، این زمان (به وقت سایت) در تایمر استفاده می‌شود.', 'hooshyar-woo-elements')]);
         $this->end_controls_section();

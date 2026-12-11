@@ -10,7 +10,7 @@
    script markers). The page compares it with the installed version; a file served from an outdated cache
    is then replaced by a fresh copy (HYW_Plugin::print_asset_guard). */
 .hyw-widget{
-  --hyw-css:v2-0-8;
+  --hyw-css:v2-0-9;
   --hyw-accent:#c49a52;--hyw-on-accent:#fff;--hyw-ink:#1f2329;--hyw-muted:#7a818c;--hyw-line:#e9ebef;--hyw-surface:#f5f6f8;
   --hyw-card-bg:#fff;--hyw-card-border:1px solid var(--hyw-line);--hyw-card-shadow:none;--hyw-card-shadow-hover:0 14px 34px rgba(23,32,43,.11);
   --hyw-radius:16px;--hyw-gap:16px;--hyw-cols:2;--hyw-ratio:1/1;--hyw-fit:cover;--hyw-body-pad:14px;--hyw-img-bg:var(--hyw-surface);--hyw-img-radius:0px;
@@ -169,6 +169,12 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-widget .hyw-buy-row .added_to_cart{grid-column:1/-1;display:block;width:auto;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--hyw-accent);font-size:12px;font-weight:600;line-height:1.7;text-align:center;text-decoration:none;box-shadow:none}
 .hyw-widget .hyw-buy-row.is-compact .added_to_cart{display:none}
 .hyw-add-cart.is-unavailable{opacity:.5}
+/* Stock of the chosen variation: one quiet line under quantity and button, empty (and hidden) until a choice is made. */
+.hyw-variation-stock{display:none;grid-column:1/-1;flex:1 0 100%;align-items:center;gap:6px;min-width:0;font-size:12px;font-weight:600;line-height:1.6;color:#15803d}
+.hyw-variation-stock.is-visible{display:flex}
+.hyw-variation-stock::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.hyw-variation-stock.is-out{color:#b42318}
+.hyw-widget select.hyw-attribute option:disabled{color:#a3a9b3}
 .hyw-buy-row.is-compact{margin-top:0}
 .hyw-buy-row.is-compact .hyw-add-cart{flex:0 0 var(--hyw-control-h);width:var(--hyw-control-h);padding:0}
 .hyw-buy-row.is-compact .hyw-add-cart-text{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0)}
@@ -199,6 +205,8 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-card-tile .hyw-sale-countdown{background:rgba(255,255,255,.16);color:#fff;backdrop-filter:blur(6px)}
 .hyw-card-tile .hyw-stock{color:#86efac}
 .hyw-card-tile .hyw-stock.is-outofstock{color:#fca5a5}
+.hyw-card-tile .hyw-variation-stock{color:#86efac}
+.hyw-card-tile .hyw-variation-stock.is-out{color:#fca5a5}
 .hyw-card-tile select.hyw-attribute,.hyw-card-tile .hyw-qty{background-color:rgba(255,255,255,.14);color:#fff}
 .hyw-card-tile select.hyw-attribute option{color:#14171c}
 
@@ -487,6 +495,8 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-skin-dark .hyw-stock{color:#4ade80}
 .hyw-skin-dark .hyw-stock.is-outofstock{color:#f87171}
 .hyw-skin-dark .hyw-stock.is-lowstock{color:#fbbf24}
+.hyw-skin-dark .hyw-variation-stock{color:#4ade80}
+.hyw-skin-dark .hyw-variation-stock.is-out{color:#f87171}
 .hyw-skin-dark .hyw-feedback{color:#4ade80}
 .hyw-skin-dark .hyw-feedback.is-error{color:#f87171}
 .hyw-skin-dark .hyw-custom-label{background:#262a33;color:#f3f4f6}
@@ -523,6 +533,7 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-skin-borderless .hyw-product-body{align-items:center;text-align:center}
 .hyw-skin-borderless .hyw-price{justify-content:center}
 .hyw-skin-borderless .hyw-stock,.hyw-skin-borderless .hyw-sale-countdown,.hyw-skin-borderless .hyw-discount-percent{align-self:center}
+.hyw-skin-borderless .hyw-variation-stock,.hyw-skin-luxury .hyw-variation-stock{justify-content:center}
 .hyw-skin-borderless .hyw-product-body>.hyw-buy-row,.hyw-skin-borderless .hyw-product-body>.hyw-attributes{align-self:stretch}
 .hyw-skin-borderless .hyw-card-row .hyw-product-body,.hyw-skin-borderless .hyw-showcase-body,.hyw-skin-borderless .hyw-editorial-text{align-items:stretch;text-align:start}
 .hyw-skin-borderless .hyw-card-row .hyw-price,.hyw-skin-borderless .hyw-card-showcase .hyw-price,.hyw-skin-borderless .hyw-card-editorial .hyw-price{justify-content:flex-start}

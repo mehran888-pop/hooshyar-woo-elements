@@ -320,6 +320,13 @@ final class HYW_Elements_Plugin {
         wp_register_script('hyw-elements', plugins_url('assets/js/frontend.js', HYW_ELEMENTS_FILE), ['jquery', 'hyw-core'], $this->asset_version('assets/js/frontend.js'), true);
         wp_localize_script('hyw-elements', 'HYWElements', [
             'ajaxUrl' => admin_url('admin-ajax.php'),
+            'cartUrl' => function_exists('wc_get_cart_url') ? (string) apply_filters('woocommerce_add_to_cart_redirect', wc_get_cart_url(), null) : '',
+            'checkoutUrl' => function_exists('wc_get_checkout_url') ? (string) wc_get_checkout_url() : '',
+            /* translators: %s: number of items in stock */
+            'stockQty' => __('موجودی: %s عدد', 'hooshyar-woo-elements'),
+            'inStock' => __('موجود در انبار', 'hooshyar-woo-elements'),
+            'backorder' => __('قابل پیش‌سفارش', 'hooshyar-woo-elements'),
+            'outOfStock' => __('ناموجود', 'hooshyar-woo-elements'),
             'nonce' => wp_create_nonce('hyw_add_to_cart'),
             'added' => __('به سبد خرید اضافه شد', 'hooshyar-woo-elements'),
             'error' => __('افزودن محصول انجام نشد. دوباره تلاش کنید.', 'hooshyar-woo-elements'),
@@ -480,6 +487,10 @@ JS;
             wp_send_json_error(['message' => $message !== '' ? $message : __('لطفاً ویژگی‌های محصول را بررسی کنید.', 'hooshyar-woo-elements')], 400);
         }
         do_action('woocommerce_ajax_added_to_cart', $product_id);
+        // The visitor is sent to the cart / checkout right after this answer: queue WooCommerce's "added to
+        // your cart" message for that page, as WooCommerce does for its own redirect.
+        $leaving = isset($_POST['after']) && in_array($_POST['after'], ['cart', 'checkout'], true); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
+        if ($leaving && function_exists('wc_add_to_cart_message')) wc_add_to_cart_message([$product_id => $quantity], true);
         WC_AJAX::get_refreshed_fragments();
     }
 }

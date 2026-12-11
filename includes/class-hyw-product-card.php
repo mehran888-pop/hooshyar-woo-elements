@@ -31,6 +31,30 @@ final class HYW_Product_Card {
         return (($s['cart_effect'] ?? 'theme') === 'plugin') ? 'plugin' : 'theme';
     }
 
+    /**
+     * Where the visitor goes after a product was added: "cart" (the default), "checkout" or "stay".
+     * "wc" follows WooCommerce → Settings → Products → "Redirect to the cart page after successful addition".
+     */
+    private static function after_add($s) {
+        $mode = isset($s['after_add']) && is_string($s['after_add']) ? $s['after_add'] : 'cart';
+        if ($mode === 'wc') return self::wc_redirects_to_cart() ? 'cart' : 'stay';
+        return in_array($mode, ['stay', 'cart', 'checkout'], true) ? $mode : 'cart';
+    }
+
+    private static function wc_redirects_to_cart() {
+        return get_option('woocommerce_cart_redirect_after_add') === 'yes';
+    }
+
+    /** True when at least one purchasable, in-stock variation carries this value (or accepts any value) for the attribute. */
+    private static function option_available($variations, $field, $value) {
+        foreach ($variations as $v) {
+            if (empty($v['is_in_stock']) || empty($v['is_purchasable'])) continue;
+            $have = isset($v['attributes'][$field]) ? (string) $v['attributes'][$field] : '';
+            if ($have === '' || $have === (string) $value) return true;
+        }
+        return false;
+    }
+
     private static function cart_icon() {
         // The drawing spans x 3..22; the view box starts at 0.5 so that it sits exactly in the middle of the icon box.
         return '<svg viewBox="0.5 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
@@ -46,18 +70,29 @@ final class HYW_Product_Card {
         $with_selects = $is_variable && self::on($s, 'show_variations') && self::on($s, 'show_add_to_cart');
         if ($with_selects) {
             foreach ($product->get_available_variations() as $v) {
-                $variations[] = [
+                $row = [
                     'variation_id' => (int) $v['variation_id'], 'attributes' => $v['attributes'],
                     'is_in_stock' => (bool) $v['is_in_stock'], 'is_purchasable' => (bool) $v['is_purchasable'],
                     'price_html' => (string) $v['price_html'],
                 ];
+                // Stock of this variation: "stock" only when WooCommerce counts it, "max_qty" as the purchase limit.
+                $variation = wc_get_product($row['variation_id']);
+                if ($variation instanceof WC_Product) {
+                    if ($variation->managing_stock()) $row['stock'] = max(0, (int) $variation->get_stock_quantity());
+                    if ($variation->is_on_backorder(1)) $row['backorder'] = 1;
+                    $limit = (int) $variation->get_max_purchase_quantity();
+                    if ($limit > 0) $row['max_qty'] = $limit;
+                }
+                $variations[] = $row;
             }
         }
+        $after_add = self::after_add($s);
         $ctx = [
             'product' => $product, 'id' => $id, 's' => $s, 'template' => $template,
             'permalink' => get_permalink($id), 'name' => $product->get_name(),
             'percent' => HYW_Helpers::discount_percent($product),
             'variable' => $is_variable, 'can_buy' => $can_buy, 'with_selects' => $with_selects,
+            'variations' => $variations, 'after_add' => $after_add,
         ];
         $effect = self::cart_effect($s);
         $classes = ['hyw-card', 'hyw-product', 'hyw-product-card', 'hyw-card-' . $template];
@@ -68,7 +103,7 @@ final class HYW_Product_Card {
         if (!$product->is_in_stock()) $classes[] = 'is-outofstock';
         if ($product->is_featured()) $classes[] = 'is-featured';
 
-        echo '<article class="' . esc_attr(implode(' ', $classes)) . '" data-product-id="' . esc_attr($id) . '" data-cart-effect="' . esc_attr($effect) . '" data-variable="' . ($is_variable ? '1' : '0') . '" data-variations="' . esc_attr(wp_json_encode($variations)) . '"' . ($template === 'tilt' ? ' data-hyw-tilt="10"' : '') . '>';
+        echo '<article class="' . esc_attr(implode(' ', $classes)) . '" data-product-id="' . esc_attr($id) . '" data-cart-effect="' . esc_attr($effect) . '" data-variable="' . ($is_variable ? '1' : '0') . '"' . ($after_add !== 'stay' ? ' data-after-add="' . esc_attr($after_add) . '"' : '') . ' data-variations="' . esc_attr(wp_json_encode($variations)) . '"' . ($template === 'tilt' ? ' data-hyw-tilt="10"' : '') . '>';
         call_user_func([__CLASS__, 'tpl_' . $template], $ctx);
         echo '</article>';
     }
@@ -367,6 +402,9 @@ final class HYW_Product_Card {
             echo '<div class="hyw-buy-row"><a class="hyw-select-options" href="' . esc_url($href) . '"' . ($product->is_type('external') ? ' target="_blank" rel="noopener nofollow"' : '') . '>' . esc_html($label) . '</a></div>';
             return;
         }
+        // Filled by the script once a variation is chosen: how many of it are in stock. It is the last line of
+        // the buy row (under quantity and button); in the one-line list card it sits under the selects instead.
+        $stock_line = ($c['with_selects'] && self::on($s, 'show_stock_qty')) ? '<div class="hyw-variation-stock" role="status" aria-live="polite"></div>' : '';
         if ($c['with_selects']) {
             echo '<div class="hyw-attributes">';
             foreach ($product->get_variation_attributes() as $attribute_name => $options) {
@@ -376,11 +414,15 @@ final class HYW_Product_Card {
                 echo '<select class="hyw-attribute" data-attribute="' . esc_attr($field) . '" aria-label="' . esc_attr($label) . '"><option value="">' . esc_html(sprintf(__('انتخاب %s', 'hooshyar-woo-elements'), $label)) . '</option>';
                 foreach ($options as $option) {
                     $term = taxonomy_exists($attribute_name) ? get_term_by('slug', $option, $attribute_name) : false;
-                    echo '<option value="' . esc_attr($option) . '">' . esc_html($term && !is_wp_error($term) ? $term->name : $option) . '</option>';
+                    $name = $term && !is_wp_error($term) ? $term->name : $option;
+                    // A value no in-stock variation offers cannot be chosen. The script repeats this check after
+                    // every choice, against the values picked for the other attributes.
+                    $available = self::option_available($c['variations'], $field, $option);
+                    echo '<option value="' . esc_attr($option) . '" data-label="' . esc_attr($name) . '"' . ($available ? '' : ' disabled') . '>' . esc_html($available ? $name : $name . ' — ' . __('ناموجود', 'hooshyar-woo-elements')) . '</option>';
                 }
                 echo '</select>';
             }
-            echo '</div>';
+            echo ($compact ? $stock_line : '') . '</div>';
         }
         $sold_individually = $product->is_sold_individually();
         echo '<div class="hyw-buy-row' . ($compact ? ' is-compact' : '') . '">';
@@ -394,7 +436,10 @@ final class HYW_Product_Card {
         $aria = sprintf(__('افزودن «%s» به سبد خرید', 'hooshyar-woo-elements'), $c['name']);
         $inner = self::cart_icon() . '<span class="hyw-add-cart-text">' . esc_html($text) . '</span>';
         $class = 'hyw-add-cart' . ($icon_only ? ' is-icon-only' : '');
-        if (self::cart_effect($s) === 'theme' && !$c['variable'] && $product->supports('ajax_add_to_cart')) {
+        // WooCommerce's own script either stays on the page or goes to the cart, as set in WooCommerce. When
+        // this widget asks for something else, the plugin's own button does the adding and the redirect.
+        $native_fits = $c['after_add'] === (self::wc_redirects_to_cart() ? 'cart' : 'stay');
+        if (self::cart_effect($s) === 'theme' && $native_fits && !$c['variable'] && $product->supports('ajax_add_to_cart')) {
             // The same markup WooCommerce prints in its product loops: its script adds the product and fires
             // the events the theme listens to (cart drawer, fly-to-cart, notices, redirect to cart, ...).
             // In an AJAX answer ("load more") WooCommerce would build this link on admin-ajax.php.
@@ -403,7 +448,7 @@ final class HYW_Product_Card {
         } else {
             echo '<button type="button" class="' . esc_attr($class) . '" aria-label="' . esc_attr($aria) . '"' . ($c['variable'] ? ' data-requires-variation="1"' : '') . '>' . $inner . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- see above.
         }
-        echo '</div>';
+        echo ($compact ? '' : $stock_line) . '</div>';
     }
 
     private static function feedback() {
