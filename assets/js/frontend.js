@@ -7,7 +7,7 @@
   'use strict';
 
   // Version of this file; the page compares it with the installed plugin version (see HYW_Plugin::print_asset_guard).
-  w.HYWElementsJS = '2.0.7';
+  w.HYWElementsJS = '2.0.8';
 
   var L = w.HYWElements || {};
   var UNITS = L.units || { d: 'روز', h: 'ساعت', m: 'دقیقه', s: 'ثانیه' };

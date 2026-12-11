@@ -7,7 +7,7 @@
 
   var HYW = (w.HYW = w.HYW || {});
   // Version of this file; the page compares it with the installed plugin version (see HYW_Plugin::print_asset_guard).
-  HYW.version = '2.0.7';
+  HYW.version = '2.0.8';
   var mq = function (q) { return !!(w.matchMedia && w.matchMedia(q).matches); };
   var reduceMotion = function () { return mq('(prefers-reduced-motion: reduce)'); };
   var finePointer = function () { return mq('(hover: hover) and (pointer: fine)'); };

@@ -10,7 +10,7 @@
    script markers). The page compares it with the installed version; a file served from an outdated cache
    is then replaced by a fresh copy (HYW_Plugin::print_asset_guard). */
 .hyw-widget{
-  --hyw-css:v2-0-7;
+  --hyw-css:v2-0-8;
   --hyw-accent:#c49a52;--hyw-on-accent:#fff;--hyw-ink:#1f2329;--hyw-muted:#7a818c;--hyw-line:#e9ebef;--hyw-surface:#f5f6f8;
   --hyw-card-bg:#fff;--hyw-card-border:1px solid var(--hyw-line);--hyw-card-shadow:none;--hyw-card-shadow-hover:0 14px 34px rgba(23,32,43,.11);
   --hyw-radius:16px;--hyw-gap:16px;--hyw-cols:2;--hyw-ratio:1/1;--hyw-fit:cover;--hyw-body-pad:14px;--hyw-img-bg:var(--hyw-surface);--hyw-img-radius:0px;
@@ -84,6 +84,10 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-featured-badge{background:var(--hyw-ink);color:var(--hyw-card-bg)}
 .hyw-custom-label{background:var(--hyw-card-bg);color:var(--hyw-ink);box-shadow:inset 0 0 0 1px var(--hyw-line)}
 
+/* The card also carries WooCommerce's "product" class (themes look for it when they animate "add to cart");
+   whatever a theme attaches to that bare class must not rearrange the card. */
+.hyw-widget .hyw-product{text-align:start;float:none}
+.hyw-widget .hyw-fav{min-width:0;min-height:0;margin:0;padding:0}
 .hyw-fav{position:absolute;inset-block-start:10px;inset-inline-end:10px;z-index:2;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);color:#2a2f37;box-shadow:0 2px 8px rgba(20,25,35,.12);cursor:pointer;transition:transform .2s ease,background-color .2s ease}
 .hyw-fav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;transition:fill .2s,stroke .2s}
 .hyw-fav:hover{transform:scale(1.08)}
@@ -135,22 +139,35 @@ a.hyw-card:hover{color:var(--hyw-ink)}
    wraps to a second flex line, which the fixed height clips away, and the icon is left alone exactly in
    the middle. The icon box is as tall as the button (the drawing inside stays 18px), so the first line
    always fills the button and the wrapped label can never peek in from below. */
-.hyw-widget .hyw-add-cart{flex-wrap:wrap;align-content:flex-start;gap:0;padding-inline:8px;overflow:hidden}
+.hyw-widget .hyw-add-cart{--hyw-btn-pad:8px;flex-wrap:wrap;align-content:flex-start;gap:0;padding-inline:var(--hyw-btn-pad);overflow:hidden}
 .hyw-add-cart svg{width:18px;height:100%;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hyw-add-cart-text{flex:0 0 auto;margin-inline-start:6px}
-.hyw-widget .hyw-add-cart.is-icon-only{justify-content:center;padding-inline:0}
+.hyw-widget .hyw-add-cart.is-icon-only{--hyw-btn-pad:0px;justify-content:center}
 .hyw-add-cart.is-icon-only .hyw-add-cart-text{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hyw-widget .hyw-add-cart:hover,.hyw-select-options:hover{background-color:var(--hyw-accent);color:var(--hyw-on-accent)}
 .hyw-widget .hyw-add-cart:active{transform:scale(.97)}
 .hyw-add-cart.is-loading,.hyw-add-cart.loading{pointer-events:none;opacity:.75}
 .hyw-add-cart.is-loading svg,.hyw-add-cart.loading svg,.hyw-load-more.is-loading::before{animation:hyw-spin .8s linear infinite}
 .hyw-add-cart.is-added{background-color:#15803d;color:#fff}
+/* Quantity and buy button always share ONE line, on every screen width. A two-column grid (not a wrapping
+   flex row) keeps them side by side whatever width the theme gives a button: the button takes the rest of
+   the line and is never narrower than it is tall; when the card is very narrow the quantity box gives way. */
+.hyw-buy-row:not(.is-compact){display:grid;grid-template-columns:minmax(0,auto) minmax(var(--hyw-control-h),1fr)}
+/* No quantity box (switched off, sold individually, "select options" link): the button uses the whole line. */
+.hyw-buy-row:not(.is-compact)>:first-child:not(.hyw-qty){grid-column:1/-1}
+.hyw-qty{min-width:0}
+.hyw-widget .hyw-qty button{flex:0 1 28px;min-width:20px}
+.hyw-widget input.hyw-qty-input{flex:0 100 32px;min-width:14px;max-width:none}
+/* The WooCommerce-native button carries WooCommerce's class names, which themes style for their own product
+   lists. Only the layout is pinned here (never colours, borders or fonts), so it stays a button of this card.
+   The side padding comes from --hyw-btn-pad, which skins and the icon-only state set instead of "padding". */
+.hyw-widget .hyw-buy-row .hyw-add-cart,
+.hyw-widget .hyw-buy-row .hyw-add-cart.add_to_cart_button{display:inline-flex;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:center;box-sizing:border-box;width:auto;min-width:0;max-width:none;height:var(--hyw-control-h);min-height:0;margin:0;padding:0 var(--hyw-btn-pad,8px);float:none;line-height:1;text-indent:0;white-space:nowrap;overflow:hidden}
+.hyw-widget .hyw-buy-row.is-compact .hyw-add-cart,
+.hyw-widget .hyw-buy-row.is-compact .hyw-add-cart.add_to_cart_button{--hyw-btn-pad:0px;width:var(--hyw-control-h)}
 /* "View cart" link WooCommerce adds after its own button: a quiet line under the row instead of a second button. */
-.hyw-buy-row:not(.is-compact){flex-wrap:wrap}
-/* Never narrower than the icon plus its breathing room: in a very narrow card the button moves to its own line instead. */
-.hyw-buy-row:not(.is-compact) .hyw-add-cart{flex:1 1 0;min-width:34px}
-.hyw-buy-row .added_to_cart{flex:1 0 100%;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--hyw-accent);font-size:12px;font-weight:600;line-height:1.7;text-align:center;text-decoration:none;box-shadow:none}
-.hyw-buy-row.is-compact .added_to_cart{display:none}
+.hyw-widget .hyw-buy-row .added_to_cart{grid-column:1/-1;display:block;width:auto;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--hyw-accent);font-size:12px;font-weight:600;line-height:1.7;text-align:center;text-decoration:none;box-shadow:none}
+.hyw-widget .hyw-buy-row.is-compact .added_to_cart{display:none}
 .hyw-add-cart.is-unavailable{opacity:.5}
 .hyw-buy-row.is-compact{margin-top:0}
 .hyw-buy-row.is-compact .hyw-add-cart{flex:0 0 var(--hyw-control-h);width:var(--hyw-control-h);padding:0}
@@ -404,7 +421,7 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-skin-minimal .hyw-card{overflow:visible}
 .hyw-skin-minimal .hyw-add-cart,.hyw-skin-minimal .hyw-select-options{justify-content:flex-start;padding-inline:0;border-width:0 0 1px;border-color:var(--hyw-ink)}
 /* Underlined button: icon at the start with the label beside it; when the label has no room and wraps away, the icon is centred. */
-.hyw-skin-minimal .hyw-add-cart{justify-content:center}
+.hyw-skin-minimal .hyw-add-cart{--hyw-btn-pad:0px;justify-content:center}
 .hyw-skin-minimal .hyw-add-cart-text{flex:1 0 auto;text-align:start}
 .hyw-skin-minimal .hyw-add-cart:hover,.hyw-skin-minimal .hyw-select-options:hover{background-color:transparent;color:var(--hyw-accent);border-color:var(--hyw-accent)}
 .hyw-skin-minimal .hyw-badge{border-radius:4px}
@@ -484,7 +501,8 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-skin-editorial .hyw-price{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
 .hyw-skin-editorial .hyw-badge,.hyw-skin-editorial .hyw-featured-badge,.hyw-skin-editorial .hyw-custom-label{border-radius:0;background:var(--hyw-ink);color:#fff;box-shadow:none}
 .hyw-skin-editorial .hyw-add-cart,.hyw-skin-editorial .hyw-select-options{justify-content:space-between;padding-inline:0;border-width:1px 0;border-color:var(--hyw-ink);font-weight:600}
-.hyw-skin-editorial .hyw-add-cart{justify-content:center}
+.hyw-skin-editorial .hyw-add-cart{--hyw-btn-pad:0px;justify-content:center}
+.hyw-skin-editorial .hyw-add-cart:hover{--hyw-btn-pad:12px}
 .hyw-skin-editorial .hyw-add-cart-text{flex:1 0 auto;text-align:end}
 .hyw-skin-editorial .hyw-add-cart:hover,.hyw-skin-editorial .hyw-select-options:hover{background-color:var(--hyw-ink);color:#fff;padding-inline:12px}
 .hyw-skin-editorial .hyw-fav{border-radius:0;box-shadow:none}
