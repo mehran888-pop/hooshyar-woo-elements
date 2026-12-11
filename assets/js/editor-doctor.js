@@ -3,8 +3,10 @@
  *
  * Printed in the <head> of the Elementor editor. It watches the editor's background requests and, only
  * when the editor is still on its loading screen after a while, shows a report that names the response
- * that broke it. It changes nothing in the requests or the responses, and it stays silent when the
- * editor opens normally.
+ * that broke it. It stays silent when the editor opens normally and leaves requests and responses
+ * alone, with one exception: when a broken response turns out to be an old copy kept by a cache (the
+ * same address with a fresh query argument answers correctly), the editor is reloaded once and its
+ * REST GET requests then carry that extra argument so the cache is bypassed.
  */
 (function () {
   'use strict';
@@ -15,13 +17,38 @@
   var origin = location.origin;
   var bad = [], jsErrors = [], pending = {}, seq = 0, started = Date.now(), box = null, closed = false;
   var MAX = 12;
+  var BUST_KEY = 'hywDoctorBypassCache', RELOAD_KEY = 'hywDoctorReloaded';
+  var bust = false, staleFound = false;
+  // Remembered for a week, so the editor keeps opening until the cache has been purged.
+  try { bust = Date.now() - (parseInt(window.localStorage.getItem(BUST_KEY), 10) || 0) < 7 * 24 * 3600 * 1000; } catch (e) {}
 
   function noop() {}
   function abs(u) { try { return new URL(String(u), location.href).href; } catch (e) { return String(u); } }
   function short(u) { return String(u).replace(origin, '').slice(0, 220); }
   function watched(u) { return u.indexOf(origin) === 0 && /admin-ajax\.php|\/wp-json\/|[?&]rest_route=/.test(u); }
   function isRest(u) { return /\/wp-json\/|[?&]rest_route=/.test(u); }
-  function clean(text) { return String(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 420); }
+  function clean(text) { return String(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 700); }
+  function isGetRest(method, url) { return method === 'GET' && url.indexOf(origin) === 0 && isRest(url); }
+  function fresh(url) {
+    var u = String(url).replace(/([?&])_hywnc=\d+(&|$)/, function (m, lead, tail) { return tail ? lead : ''; });
+    return u + (u.indexOf('?') === -1 ? '?' : '&') + '_hywnc=' + Date.now();
+  }
+  function nonce() { return (window.elementorWebCliConfig || {}).nonce || (window.wpApiSettings || {}).nonce || ''; }
+
+  // Is the broken answer an old copy kept by a cache? Ask again with an address no cache has seen.
+  function recheck(url, entry) {
+    try {
+      if (typeof nativeFetch !== 'function') return;
+      nativeFetch.call(window, fresh(url), { credentials: 'same-origin', cache: 'no-store', headers: { 'X-WP-Nonce': nonce() } }).then(function (res) {
+        return res.text().then(function (t) {
+          var ok = res.status === 200 && String(t).trim() !== '' && looksLikeJson(t);
+          entry.recheck = ok ? 'fresh request is valid JSON => a CACHE is serving an old broken copy' : 'fresh request is broken too [' + res.status + '] => produced live by PHP';
+          if (ok) { staleFound = true; try { window.localStorage.setItem(BUST_KEY, String(Date.now())); } catch (e) {} }
+          refresh();
+        });
+      }).catch(noop);
+    } catch (e) {}
+  }
 
   function looksLikeJson(text) {
     var t = String(text).replace(/^\uFEFF/, '').trim();
@@ -47,7 +74,9 @@
       if (status >= 400) kind = 'HTTP ' + status;
       else if ((isRest(url) || action === 'elementor_ajax') && !/css|javascript/i.test(ctype || '') && !looksLikeJson(text)) kind = status + ' not JSON';
       if (!kind || bad.length >= MAX) return;
-      bad.push({ kind: kind, status: status, line: method + ' ' + short(url) + (action ? ' (action=' + action + ')' : ''), text: clean(text) });
+      var entry = { kind: kind, status: status, line: method + ' ' + short(url) + (action ? ' (action=' + action + ')' : ''), text: clean(text) };
+      bad.push(entry);
+      if (/ not JSON$/.test(kind) && isGetRest(method, url)) recheck(url, entry);
       refresh();
     } catch (e) {}
   }
@@ -56,7 +85,14 @@
   var nativeFetch = window.fetch;
   if (typeof nativeFetch === 'function') {
     window.fetch = function (input, init) {
-      var promise = nativeFetch.apply(this, arguments);
+      var args = arguments;
+      try {
+        if (bust && (typeof input === 'string' || (typeof URL !== 'undefined' && input instanceof URL))) {
+          var plain = abs(input);
+          if (isGetRest(String((init && init.method) || 'GET').toUpperCase(), plain)) { args = Array.prototype.slice.call(arguments); args[0] = fresh(plain); }
+        }
+      } catch (e) { args = arguments; }
+      var promise = nativeFetch.apply(this, args);
       try {
         var url = abs(typeof input === 'string' ? input : (input && input.url) || input);
         if (watched(url)) {
@@ -82,8 +118,12 @@
   if (XHR && XHR.prototype) {
     var open = XHR.prototype.open, send = XHR.prototype.send;
     XHR.prototype.open = function (method, url) {
-      try { this.__hywInfo = { method: String(method || 'GET').toUpperCase(), url: abs(url) }; } catch (e) {}
-      return open.apply(this, arguments);
+      var args = arguments;
+      try {
+        this.__hywInfo = { method: String(method || 'GET').toUpperCase(), url: abs(url) };
+        if (bust && isGetRest(this.__hywInfo.method, this.__hywInfo.url)) { args = Array.prototype.slice.call(arguments); args[1] = fresh(this.__hywInfo.url); }
+      } catch (e) { args = arguments; }
+      return open.apply(this, args);
     };
     XHR.prototype.send = function (body) {
       try {
@@ -144,6 +184,7 @@
 
   function verdict() {
     var all = bad.map(function (b) { return b.kind + ' ' + b.text; }).join(' | ');
+    if (staleFound) return 'یک کش (افزونه کش، کش هاست یا CDN) نسخه قدیمی و خراب یکی از پاسخ‌ها را نگه داشته است؛ خود سایت الان پاسخ درست می‌دهد. صفحه تا چند ثانیه دیگر دوباره بارگذاری می‌شود و این بار ویرایشگر کش را دور می‌زند. برای رفع دائمی، همه کش‌های سایت را خالی کنید.';
     if (/Allowed memory size|Out of memory/i.test(all)) return 'حافظه PHP سرور برای باز شدن ویرایشگر کافی نیست. از پشتیبانی هاست بخواهید memory_limit را دست‌کم 256M کند.';
     if (bad.some(function (b) { return / not JSON$/.test(b.kind); })) return 'پاسخ سرور به یکی از درخواست‌های ویرایشگر JSON نیست. ابتدای متن پاسخ در گزارش زیر آمده و معمولاً نام افزونه یا قالب مقصر در همان متن هست.';
     if (bad.some(function (b) { return b.status === 401 || b.status === 403; })) return 'سرور یا یک افزونه امنیتی/فایروال یکی از درخواست‌های ویرایشگر را رد کرده است (خطای 401/403).';
@@ -159,10 +200,15 @@
     bad.sort(function (x, y) { return (x.kind === 'timeout') - (y.kind === 'timeout'); }); // the telling ones first
     lines.push('HYW Elements ' + (cfg.plugin || '?') + ' | WP ' + (cfg.wp || '?') + ' | Elementor ' + (cfg.elementor || '?') + (cfg.pro ? ' + Pro ' + cfg.pro : '') + ' | WooCommerce ' + (cfg.wc || '?') + ' | PHP ' + (cfg.php || '?'));
     lines.push('memory_limit ' + (cfg.memory || '?') + ' (WP ' + (cfg.wpMemory || '?') + ' / max ' + (cfg.wpMaxMemory || '?') + ') | display_errors ' + (cfg.display || '0') + ' | theme ' + (cfg.theme || '?'));
+    if (bust) lines.push('cache bypass: ON (REST GET requests carry _hywnc)');
     lines.push('after ' + Math.round((Date.now() - started) / 1000) + 's: editor loading ' + (visible('elementor-loading') ? 'VISIBLE' : 'hidden') + ', preview loading ' + (visible('elementor-preview-loading') ? 'VISIBLE' : 'hidden'));
     lines.push('');
     lines.push('BAD RESPONSES: ' + bad.length);
-    for (i = 0; i < bad.length; i++) { lines.push((i + 1) + ') [' + bad[i].kind + '] ' + bad[i].line); if (bad[i].text) lines.push('   ' + bad[i].text); }
+    for (i = 0; i < bad.length; i++) {
+      lines.push((i + 1) + ') [' + bad[i].kind + '] ' + bad[i].line);
+      if (bad[i].text) lines.push('   ' + bad[i].text);
+      if (bad[i].recheck) lines.push('   RECHECK: ' + bad[i].recheck);
+    }
     lines.push('');
     lines.push('SCRIPT ERRORS: ' + jsErrors.length);
     for (i = 0; i < jsErrors.length; i++) lines.push((i + 1) + ') ' + jsErrors[i]);
@@ -217,6 +263,7 @@
     return bad.some(function (b) { return b.kind !== 'timeout'; }) || jsErrors.some(function (t) { return t.indexOf('failed to load') !== 0; });
   }
   window.hywDoctorReport = function () { return report(); };
+  var reloading = false;
   var timer = setInterval(function () {
     try {
       var age = Date.now() - started;
@@ -225,6 +272,11 @@
       if (!stuck()) { hide(); if (age > late) clearInterval(timer); return; }
       if (strongSign() || age >= late) show();
       refresh();
+      if (staleFound && !reloading) {
+        var already = false;
+        try { already = window.sessionStorage.getItem(RELOAD_KEY) === '1'; window.sessionStorage.setItem(RELOAD_KEY, '1'); } catch (e) { already = true; }
+        if (!already) { reloading = true; setTimeout(function () { location.reload(); }, 4000); }
+      }
       if (age > limit) clearInterval(timer);
     } catch (e) {}
   }, 1500);

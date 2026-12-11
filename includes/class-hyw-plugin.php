@@ -16,6 +16,7 @@ final class HYW_Elements_Plugin {
     private $rest_json = '';
     private $rest_flushed = false;
     private $rest_served = false;
+    private $previous_error_handler = null;
 
     public static function instance() { return self::$instance ?: (self::$instance = new self()); }
 
@@ -24,6 +25,13 @@ final class HYW_Elements_Plugin {
         add_action('plugins_loaded', [$this, 'init'], 20);
         if (self::is_editor_data_request()) {
             $this->keep_json_clean();
+            $this->previous_error_handler = set_error_handler([$this, 'log_php_message']);
+            // A response whose headers were cut short by printed text carries no cache rules of its own,
+            // and a server cache or CDN may then keep the broken copy. Say "do not store" before anything else.
+            if (!headers_sent()) {
+                header('Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private');
+                header('X-LiteSpeed-Cache-Control: no-cache');
+            }
             add_action('init', [$this, 'raise_editor_memory'], 0);
             add_action('rest_api_init', [$this, 'keep_json_clean'], 0);
             // Elementor's own AJAX layer already skips text printed in front of its answers; REST has no such net.
@@ -102,6 +110,24 @@ final class HYW_Elements_Plugin {
     }
 
     /**
+     * Third line of defence, for sites where the two others are undone (display_errors switched back
+     * on, output buffers closed): during the editor's background requests PHP notices, warnings and
+     * deprecations go to the error log only. Real errors keep PHP's own handling.
+     */
+    public function log_php_message($errno, $errstr, $errfile = '', $errline = 0) {
+        if ($errno & (E_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR)) return false;
+        if (!(error_reporting() & $errno)) return false; // silenced with @ or not reported at all
+        if (is_callable($this->previous_error_handler)) {
+            try { call_user_func($this->previous_error_handler, $errno, $errstr, $errfile, $errline); } catch (\Throwable $e) { unset($e); }
+        }
+        if (ini_get('log_errors')) {
+            $label = ($errno & (E_WARNING | E_USER_WARNING | E_CORE_WARNING | E_COMPILE_WARNING)) ? 'Warning' : (($errno & (E_DEPRECATED | E_USER_DEPRECATED)) ? 'Deprecated' : 'Notice');
+            error_log(sprintf('PHP %s:  %s in %s on line %d', $label, wp_strip_all_tags((string) $errstr), $errfile, $errline)); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+        }
+        return true;
+    }
+
+    /**
      * Admin screens get the larger admin memory limit from WordPress, the editor's background requests
      * do not, although they build the control lists of every widget on the page. Ask for the same limit.
      */
@@ -116,8 +142,12 @@ final class HYW_Elements_Plugin {
         }
     }
 
-    public function init() {
+    public function load_textdomain() {
         load_plugin_textdomain('hooshyar-woo-elements', false, dirname(plugin_basename(HYW_ELEMENTS_FILE)) . '/languages');
+    }
+
+    public function init() {
+        if (did_action('init')) $this->load_textdomain(); else add_action('init', [$this, 'load_textdomain'], 1);
 
         if (version_compare(PHP_VERSION, self::MIN_PHP, '<')) $this->missing[] = 'PHP ' . self::MIN_PHP . '+';
         if (!class_exists('WooCommerce')) $this->missing[] = 'WooCommerce';
@@ -242,7 +272,18 @@ final class HYW_Elements_Plugin {
         return (defined('SCRIPT_DEBUG') && SCRIPT_DEBUG && is_readable($file)) ? self::VERSION . '.' . filemtime($file) : self::VERSION;
     }
 
+    /**
+     * WordPress accepts registrations only once "init" has started; earlier calls raise the notice
+     * "wp_register_style was called incorrectly". Other code can fire the hooks this plugin listens to
+     * before that moment, so every registration asks first. Nothing is lost: on a page that prints
+     * assets the regular hooks run again later.
+     */
+    private static function can_register_assets() {
+        return did_action('init') || did_action('wp_enqueue_scripts') || did_action('admin_enqueue_scripts') || did_action('login_enqueue_scripts');
+    }
+
     public function register_assets() {
+        if (!self::can_register_assets()) return;
         if (wp_style_is('hyw-elements', 'registered') && wp_script_is('hyw-elements', 'registered')) return;
         $styles = ['hyw-elements' => 'assets/css/frontend.css', 'hyw-hero' => 'assets/css/hero.css', 'hyw-articles' => 'assets/css/articles.css', 'hyw-brands' => 'assets/css/brands.css'];
         foreach ($styles as $handle => $path) {
@@ -268,6 +309,7 @@ final class HYW_Elements_Plugin {
 
     /** Preview iframe: load everything so freshly dropped widgets are styled before their depends are resolved. */
     public function enqueue_preview_assets() {
+        if (!self::can_register_assets()) return;
         $this->register_assets();
         foreach (['hyw-elements', 'hyw-hero', 'hyw-articles', 'hyw-brands'] as $handle) wp_enqueue_style($handle);
         wp_enqueue_script('hyw-elements');
@@ -275,6 +317,7 @@ final class HYW_Elements_Plugin {
 
     /** Editor panel: nothing but a tiny icon tint for our category. */
     public function enqueue_editor_styles() {
+        if (!self::can_register_assets()) return;
         wp_register_style('hyw-editor', false, [], self::VERSION);
         wp_enqueue_style('hyw-editor');
         wp_add_inline_style('hyw-editor', '#elementor-panel-category-hyw-elements .elementor-element .icon{color:#e11d48}');
