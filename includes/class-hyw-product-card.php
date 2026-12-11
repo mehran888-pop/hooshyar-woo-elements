@@ -26,6 +26,15 @@ final class HYW_Product_Card {
         return (array_key_exists($key, $s) ? $s[$key] : $default) === 'yes';
     }
 
+    /** 'theme' = WooCommerce's own add-to-cart button and events (so the theme's effect runs); 'plugin' = this plugin's feedback. */
+    private static function cart_effect($s) {
+        return (($s['cart_effect'] ?? 'theme') === 'plugin') ? 'plugin' : 'theme';
+    }
+
+    private static function cart_icon() {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
+    }
+
     public static function render($product, $s, $template = 'stack') {
         if (!$product instanceof WC_Product) return;
         if (!in_array($template, self::TEMPLATES, true)) $template = 'stack';
@@ -49,12 +58,16 @@ final class HYW_Product_Card {
             'percent' => HYW_Helpers::discount_percent($product),
             'variable' => $is_variable, 'can_buy' => $can_buy, 'with_selects' => $with_selects,
         ];
+        $effect = self::cart_effect($s);
         $classes = ['hyw-card', 'hyw-product', 'hyw-product-card', 'hyw-card-' . $template];
+        // With the theme's cart effect the card is announced as a WooCommerce product, because themes look
+        // for the nearest ".product" around the button to find the image they animate towards the cart.
+        if ($effect === 'theme') $classes[] = 'product';
         if ($product->is_on_sale()) $classes[] = 'is-on-sale';
         if (!$product->is_in_stock()) $classes[] = 'is-outofstock';
         if ($product->is_featured()) $classes[] = 'is-featured';
 
-        echo '<article class="' . esc_attr(implode(' ', $classes)) . '" data-product-id="' . esc_attr($id) . '" data-variable="' . ($is_variable ? '1' : '0') . '" data-variations="' . esc_attr(wp_json_encode($variations)) . '"' . ($template === 'tilt' ? ' data-hyw-tilt="10"' : '') . '>';
+        echo '<article class="' . esc_attr(implode(' ', $classes)) . '" data-product-id="' . esc_attr($id) . '" data-cart-effect="' . esc_attr($effect) . '" data-variable="' . ($is_variable ? '1' : '0') . '" data-variations="' . esc_attr(wp_json_encode($variations)) . '"' . ($template === 'tilt' ? ' data-hyw-tilt="10"' : '') . '>';
         call_user_func([__CLASS__, 'tpl_' . $template], $ctx);
         echo '</article>';
     }
@@ -150,7 +163,29 @@ final class HYW_Product_Card {
         } else {
             echo '<img class="hyw-product-img" loading="lazy" decoding="async" src="' . esc_url(wc_placeholder_img_src($size)) . '" alt="' . esc_attr($c['name']) . '">';
         }
+        self::hover_image($c, $size, (int) $image_id);
         echo '</a>';
+    }
+
+    /**
+     * Second picture shown while the pointer is over the card: the first gallery image of the product.
+     * Its address is kept in data attributes and the file is fetched on the first hover only, so touch
+     * devices and visitors who never hover do not download it.
+     */
+    private static function hover_image($c, $size, $main_id) {
+        if (!self::on($c['s'], 'hover_image')) return;
+        $alt_id = 0;
+        foreach ((array) $c['product']->get_gallery_image_ids() as $gallery_id) {
+            $gallery_id = (int) $gallery_id;
+            if ($gallery_id && $gallery_id !== $main_id) { $alt_id = $gallery_id; break; }
+        }
+        if (!$alt_id) return;
+        $src = wp_get_attachment_image_src($alt_id, $size);
+        if (!$src || empty($src[0])) return;
+        $srcset = (string) wp_get_attachment_image_srcset($alt_id, $size);
+        $sizes = $srcset !== '' ? (string) wp_get_attachment_image_sizes($alt_id, $size) : '';
+        echo '<img class="hyw-product-img hyw-product-img-alt" alt="" aria-hidden="true" decoding="async" data-hyw-src="' . esc_url($src[0]) . '"'
+            . ($srcset !== '' ? ' data-hyw-srcset="' . esc_attr($srcset) . '"' : '') . ($sizes !== '' ? ' sizes="' . esc_attr($sizes) . '"' : '') . '>';
     }
 
     private static function media($c) {
@@ -352,7 +387,21 @@ final class HYW_Product_Card {
             $max = $product->get_max_purchase_quantity();
             echo '<div class="hyw-qty"><button type="button" class="hyw-qty-minus" aria-label="' . esc_attr__('کاهش تعداد', 'hooshyar-woo-elements') . '">−</button><input type="number" class="hyw-qty-input" min="1"' . ($max > 0 ? ' max="' . esc_attr($max) . '"' : '') . ' value="1" inputmode="numeric" aria-label="' . esc_attr__('تعداد', 'hooshyar-woo-elements') . '"><button type="button" class="hyw-qty-plus" aria-label="' . esc_attr__('افزایش تعداد', 'hooshyar-woo-elements') . '">+</button></div>';
         }
-        echo '<button type="button" class="hyw-add-cart" aria-label="' . esc_attr(sprintf(__('افزودن «%s» به سبد خرید', 'hooshyar-woo-elements'), $c['name'])) . '"' . ($c['variable'] ? ' data-requires-variation="1"' : '') . '><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span class="hyw-add-cart-text">' . esc_html__('افزودن به سبد', 'hooshyar-woo-elements') . '</span></button>';
+        $text = isset($s['cart_text']) && is_string($s['cart_text']) && trim($s['cart_text']) !== '' ? trim($s['cart_text']) : __('افزودن به سبد', 'hooshyar-woo-elements');
+        $icon_only = !self::on($s, 'show_cart_text');
+        /* translators: %s: product name */
+        $aria = sprintf(__('افزودن «%s» به سبد خرید', 'hooshyar-woo-elements'), $c['name']);
+        $inner = self::cart_icon() . '<span class="hyw-add-cart-text">' . esc_html($text) . '</span>';
+        $class = 'hyw-add-cart' . ($icon_only ? ' is-icon-only' : '');
+        if (self::cart_effect($s) === 'theme' && !$c['variable'] && $product->supports('ajax_add_to_cart')) {
+            // The same markup WooCommerce prints in its product loops: its script adds the product and fires
+            // the events the theme listens to (cart drawer, fly-to-cart, notices, redirect to cart, ...).
+            // In an AJAX answer ("load more") WooCommerce would build this link on admin-ajax.php.
+            $href = wp_doing_ajax() ? add_query_arg('add-to-cart', $c['id'], $c['permalink']) : $product->add_to_cart_url();
+            echo '<a href="' . esc_url($href) . '" class="' . esc_attr($class . ' add_to_cart_button ajax_add_to_cart product_type_' . $product->get_type()) . '" data-hyw-native="1" data-quantity="1" data-product_id="' . esc_attr($c['id']) . '" data-product_sku="' . esc_attr($product->get_sku()) . '" rel="nofollow" role="button" aria-label="' . esc_attr($aria) . '">' . $inner . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $inner is built from a static icon and an escaped label.
+        } else {
+            echo '<button type="button" class="' . esc_attr($class) . '" aria-label="' . esc_attr($aria) . '"' . ($c['variable'] ? ' data-requires-variation="1"' : '') . '>' . $inner . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- see above.
+        }
         echo '</div>';
     }
 

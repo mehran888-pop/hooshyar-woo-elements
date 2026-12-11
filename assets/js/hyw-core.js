@@ -778,13 +778,19 @@
     story = null;
   }
 
+  /**
+   * Story viewer. Every category is one story; its slides are the products of that category
+   * (data[n].products) or, when there are none, a single slide with the category picture.
+   * Tap / arrow keys move between slides, a swipe jumps to the next or previous category.
+   */
   function openStory(widget, index, opener) {
     var data = [], holder = widget.querySelector('.hyw-story-data');
     try { data = JSON.parse(holder ? holder.textContent : '[]'); } catch (e) { data = []; }
-    if (!data.length) return false;
+    if (!Array.isArray(data) || !data.length) return false;
     closeStory();
     var rtl = isRtl(widget);
     var linkText = widget.getAttribute('data-story-link-text') || (rtl ? 'مشاهده محصولات' : 'View products');
+    var productText = widget.getAttribute('data-story-product-text') || (rtl ? 'مشاهده و خرید' : 'View product');
     var auto = parseFloat(widget.getAttribute('data-story-autoplay')) || 0;
     var modal = d.createElement('div');
     modal.className = 'hyw-story-modal';
@@ -792,43 +798,106 @@
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('dir', rtl ? 'rtl' : 'ltr');
     modal.innerHTML = '<div class="hyw-story-frame"><div class="hyw-story-progress"></div>' +
+      '<div class="hyw-story-head"><img class="hyw-story-avatar" alt=""><span class="hyw-story-cat"></span><span class="hyw-story-step"></span></div>' +
       '<button type="button" class="hyw-story-close" aria-label="' + (rtl ? 'بستن' : 'Close') + '">&times;</button>' +
       '<button type="button" class="hyw-story-prev" aria-label="' + (rtl ? 'قبلی' : 'Previous') + '"></button>' +
-      '<div class="hyw-story-content"><img alt=""><div class="hyw-story-caption"><strong></strong><small></small><a></a></div></div>' +
+      '<div class="hyw-story-content"><div class="hyw-story-backdrop"></div><img class="hyw-story-image" alt=""><span class="hyw-story-badge"></span>' +
+      '<div class="hyw-story-caption"><strong></strong><div class="hyw-story-price"></div><small></small><a class="hyw-story-cta"></a><a class="hyw-story-all"></a></div></div>' +
       '<button type="button" class="hyw-story-next" aria-label="' + (rtl ? 'بعدی' : 'Next') + '"></button></div>';
-    var img = modal.querySelector('img'), title = modal.querySelector('strong'), small = modal.querySelector('small'), link = modal.querySelector('a'), prog = modal.querySelector('.hyw-story-progress');
-    data.forEach(function () { var i = d.createElement('i'); i.appendChild(d.createElement('span')); prog.appendChild(i); });
+    var q = function (sel) { return modal.querySelector(sel); };
+    var frame = q('.hyw-story-frame'), img = q('.hyw-story-image'), backdrop = q('.hyw-story-backdrop'), badge = q('.hyw-story-badge');
+    var title = q('.hyw-story-caption strong'), price = q('.hyw-story-price'), small = q('.hyw-story-caption small');
+    var cta = q('.hyw-story-cta'), all = q('.hyw-story-all'), prog = q('.hyw-story-progress');
+    var avatar = q('.hyw-story-avatar'), catName = q('.hyw-story-cat'), step = q('.hyw-story-step');
+    var cat = -1, slide = 0;
     story = { modal: modal, opener: opener, timer: null, paused: false };
-    var show = function (i) {
-      index = mod(i, data.length);
-      var x = data[index];
-      img.src = x.image || '';
-      img.alt = x.title || '';
-      title.textContent = x.title || '';
-      small.textContent = '';
-      link.textContent = linkText;
-      if (x.url) { link.href = x.url; link.style.display = ''; } else link.style.display = 'none';
-      Array.prototype.forEach.call(prog.children, function (bar, n) {
-        bar.className = n < index ? 'done' : (n === index ? 'current' : '');
+
+    function slidesOf(c) {
+      var x = data[c] || {};
+      return (Array.isArray(x.products) && x.products.length) ? x.products : [null];
+    }
+    function setLink(a, text, url) {
+      a.textContent = text;
+      if (url) { a.href = url; a.style.display = ''; } else { a.removeAttribute('href'); a.style.display = 'none'; }
+    }
+    function preload(c, n) {
+      if (c < 0 || c >= data.length) return;
+      var list = slidesOf(c), item = list[Math.min(n, list.length - 1)], src = item ? item.i : data[c].image;
+      if (src) { var pre = new w.Image(); pre.src = src; }
+    }
+    function show(c, n) {
+      if (!story) return;
+      c = Math.max(0, Math.min(data.length - 1, c));
+      var x = data[c], list = slidesOf(c);
+      n = Math.max(0, Math.min(list.length - 1, n));
+      if (c !== cat) {
+        prog.innerHTML = '';
+        list.forEach(function () { var bar = d.createElement('i'); bar.appendChild(d.createElement('span')); prog.appendChild(bar); });
+        avatar.src = x.image || '';
+        catName.textContent = x.title || '';
+      }
+      cat = c; slide = n;
+      var item = list[n];
+      frame.classList.toggle('is-product', !!item);
+      if (item) {
+        img.src = item.i || '';
+        img.alt = item.t || '';
+        backdrop.style.backgroundImage = item.i ? 'url("' + String(item.i).replace(/"/g, '%22') + '")' : '';
+        title.textContent = item.t || '';
+        price.innerHTML = item.p || ''; // price markup comes from the page itself (WooCommerce, filtered by wp_kses_post)
+        small.textContent = item.o ? (rtl ? 'ناموجود' : 'Out of stock') : '';
+        badge.textContent = item.d ? (rtl ? '٪' + item.d : item.d + '%') : '';
+        setLink(cta, productText, item.u);
+        setLink(all, linkText, x.url);
+        step.textContent = rtl ? (n + 1) + ' از ' + list.length : (n + 1) + ' / ' + list.length;
+      } else {
+        img.src = x.image || '';
+        img.alt = x.title || '';
+        backdrop.style.backgroundImage = '';
+        title.textContent = x.title || '';
+        price.innerHTML = '';
+        small.textContent = '';
+        badge.textContent = '';
+        setLink(cta, linkText, x.url);
+        setLink(all, '', '');
+        step.textContent = '';
+      }
+      Array.prototype.forEach.call(prog.children, function (bar, k) {
+        bar.className = k < n ? 'done' : (k === n ? 'current' : '');
         bar.firstChild.style.animation = 'none';
       });
       w.clearTimeout(story.timer);
       if (auto > 0 && !reduceMotion()) {
-        var span = prog.children[index].firstChild;
+        var span = prog.children[n].firstChild;
         void span.offsetWidth;
         span.style.animation = 'hyw-story-fill ' + auto + 's linear forwards';
-        story.timer = w.setTimeout(function () { if (index >= data.length - 1) closeStory(); else show(index + 1); }, auto * 1000);
+        story.timer = w.setTimeout(function () { go(1, true); }, auto * 1000);
       }
-    };
+      if (n < list.length - 1) preload(c, n + 1); else preload(c + 1, 0);
+    }
+    /** One slide forward / back; runs over into the neighbouring category. */
+    function go(dir, fromTimer) {
+      var list = slidesOf(cat);
+      if (dir > 0) {
+        if (slide < list.length - 1) show(cat, slide + 1);
+        else if (cat < data.length - 1) show(cat + 1, 0);
+        else if (fromTimer) closeStory();
+      } else if (slide > 0) show(cat, slide - 1);
+      else if (cat > 0) show(cat - 1, slidesOf(cat - 1).length - 1);
+    }
+    function jump(dir) {
+      var c = cat + dir;
+      if (c >= 0 && c < data.length) show(c, 0);
+    }
     modal.addEventListener('click', function (e) {
       if (e.target === modal || e.target.closest('.hyw-story-close')) { closeStory(); return; }
-      if (e.target.closest('.hyw-story-prev')) show(index - 1);
-      else if (e.target.closest('.hyw-story-next')) show(index + 1);
+      if (e.target.closest('.hyw-story-prev')) go(-1);
+      else if (e.target.closest('.hyw-story-next')) go(1);
     });
     story.onKey = function (e) {
       if (e.key === 'Escape') closeStory();
-      else if (e.key === 'ArrowLeft') show(index + (rtl ? 1 : -1));
-      else if (e.key === 'ArrowRight') show(index + (rtl ? -1 : 1));
+      else if (e.key === 'ArrowLeft') go(rtl ? 1 : -1);
+      else if (e.key === 'ArrowRight') go(rtl ? -1 : 1);
       else if (e.key === 'Tab') {
         var f = qsa('button,a[href]', modal).filter(function (n) { return n.offsetParent !== null; });
         if (!f.length) return;
@@ -844,12 +913,12 @@
       if (sx === null) return;
       var dx = e.changedTouches[0].clientX - sx;
       sx = null;
-      if (Math.abs(dx) > 45) show(index + ((dx < 0) === !rtl ? 1 : -1));
+      if (Math.abs(dx) > 45) jump((dx < 0) === !rtl ? 1 : -1);
     }, { passive: true });
     d.body.appendChild(modal);
     d.body.classList.add('hyw-modal-open');
-    show(index);
-    modal.querySelector('.hyw-story-close').focus();
+    show(Math.max(0, Math.min(data.length - 1, index || 0)), 0);
+    q('.hyw-story-close').focus();
     return true;
   }
 

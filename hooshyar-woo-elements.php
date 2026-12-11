@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Hooshyar WooCommerce Elements
  * Description: مجموعه ابزارک‌های فروشگاهی ووکامرس و بازاریابی برای Elementor — محصولات، استوری دسته‌بندی، هیرو، مقالات و برندها با سیستم یکپارچه Layout، Skin و Carousel.
- * Version: 2.0.5
+ * Version: 2.0.6
  * Author: Hooshyar
  * Text Domain: hooshyar-woo-elements
  * Requires Plugins: woocommerce, elementor
@@ -37,7 +37,7 @@ if (defined('HYW_ELEMENTS_VERSION') || class_exists('HYW_Elements_Plugin', false
     return;
 }
 
-define('HYW_ELEMENTS_VERSION', '2.0.5');
+define('HYW_ELEMENTS_VERSION', '2.0.6');
 define('HYW_ELEMENTS_FILE', __FILE__);
 define('HYW_ELEMENTS_DIR', __DIR__);
 

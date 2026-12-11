@@ -63,8 +63,14 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-card-body,.hyw-product-body{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-width:0;padding:var(--hyw-body-pad)}
 
 .hyw-product-image{position:relative;overflow:hidden;background:var(--hyw-img-bg);border-radius:var(--hyw-img-radius)}
-.hyw-product-thumb{display:block;aspect-ratio:var(--hyw-ratio);overflow:hidden}
+.hyw-product-thumb{position:relative;display:block;aspect-ratio:var(--hyw-ratio);overflow:hidden}
 .hyw-product-img,.hyw-widget img.hyw-product-img{display:block;width:100%;height:100%;object-fit:var(--hyw-fit);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+/* Second picture on hover: sits on top of the main one and fades in once it has been downloaded. */
+.hyw-widget img.hyw-product-img-alt{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.hyw-widget img.hyw-product-img-alt:not(.is-ready){visibility:hidden}
+@media (hover:hover){.hyw-product:hover img.hyw-product-img-alt.is-ready{opacity:1}}
+.hyw-product:focus-within img.hyw-product-img-alt.is-ready{opacity:1}
+@media (prefers-reduced-motion:reduce){.hyw-widget img.hyw-product-img-alt{transition:none}}
 
 .hyw-badges{position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
 .hyw-badges-inline{position:static;flex-direction:row;flex-wrap:wrap}
@@ -121,17 +127,29 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-widget input.hyw-qty-input{width:32px;height:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--hyw-ink);font:inherit;font-size:13px;font-weight:700;text-align:center;box-shadow:none;-moz-appearance:textfield;appearance:textfield}
 .hyw-qty-input::-webkit-outer-spin-button,.hyw-qty-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .hyw-widget .hyw-add-cart,.hyw-select-options{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;min-width:0;height:var(--hyw-control-h);margin:0;padding:0 12px;border:1px solid transparent;border-radius:var(--hyw-btn-radius);background-color:var(--hyw-btn-bg);color:var(--hyw-btn-color);font:inherit;font-size:13px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer;box-shadow:none;transition:background-color .2s,color .2s,transform .15s,opacity .2s,border-color .2s}
-.hyw-add-cart svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.hyw-add-cart-text{overflow:hidden;text-overflow:ellipsis}
+/* Icon + label that never squeezes the icon off-centre. When the label does not fit beside the icon it
+   wraps to a second flex line, which the fixed height clips away, and the icon is left alone exactly in
+   the middle. The icon box is as tall as the button (the drawing inside stays 18px), so the first line
+   always fills the button and the wrapped label can never peek in from below. */
+.hyw-widget .hyw-add-cart{flex-wrap:wrap;align-content:flex-start;gap:0;padding-inline:8px;overflow:hidden}
+.hyw-add-cart svg{width:18px;height:100%;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hyw-add-cart-text{flex:0 0 auto;margin-inline-start:6px}
+.hyw-widget .hyw-add-cart.is-icon-only{justify-content:center;padding-inline:0}
+.hyw-add-cart.is-icon-only .hyw-add-cart-text{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hyw-widget .hyw-add-cart:hover,.hyw-select-options:hover{background-color:var(--hyw-accent);color:var(--hyw-on-accent)}
 .hyw-widget .hyw-add-cart:active{transform:scale(.97)}
-.hyw-add-cart.is-loading{pointer-events:none;opacity:.75}
-.hyw-add-cart.is-loading svg,.hyw-load-more.is-loading::before{animation:hyw-spin .8s linear infinite}
+.hyw-add-cart.is-loading,.hyw-add-cart.loading{pointer-events:none;opacity:.75}
+.hyw-add-cart.is-loading svg,.hyw-add-cart.loading svg,.hyw-load-more.is-loading::before{animation:hyw-spin .8s linear infinite}
 .hyw-add-cart.is-added{background-color:#15803d;color:#fff}
+/* "View cart" link WooCommerce adds after its own button: a quiet line under the row instead of a second button. */
+.hyw-buy-row:not(.is-compact){flex-wrap:wrap}
+.hyw-buy-row:not(.is-compact) .hyw-add-cart{flex:1 1 0}
+.hyw-buy-row .added_to_cart{flex:1 0 100%;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--hyw-accent);font-size:12px;font-weight:600;line-height:1.7;text-align:center;text-decoration:none;box-shadow:none}
+.hyw-buy-row.is-compact .added_to_cart{display:none}
 .hyw-add-cart.is-unavailable{opacity:.5}
 .hyw-buy-row.is-compact{margin-top:0}
 .hyw-buy-row.is-compact .hyw-add-cart{flex:0 0 var(--hyw-control-h);width:var(--hyw-control-h);padding:0}
-.hyw-buy-row.is-compact .hyw-add-cart-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hyw-buy-row.is-compact .hyw-add-cart-text{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0)}
 .hyw-buy-row.is-compact .hyw-select-options{flex:0 0 auto;font-size:12px}
 .hyw-feedback{max-height:0;overflow:hidden;opacity:0;color:#15803d;font-size:12px;line-height:1.7;transition:max-height .25s ease,opacity .25s ease}
 .hyw-feedback.is-visible{max-height:70px;opacity:1}
@@ -249,11 +267,29 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 
 .hyw-stories{display:flex;justify-content:flex-start;align-items:flex-start;gap:16px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 10px;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .hyw-stories::-webkit-scrollbar{display:none}
-/* Row alignment. Auto margins take the free space, and give it up when the stories overflow, so a long row still scrolls from its first story. */
-.hyw-stories.hyw-stories--center>:first-child,.hyw-stories.hyw-stories--end>:first-child{margin-inline-start:auto}
-.hyw-stories.hyw-stories--center>:last-child{margin-inline-end:auto}
 .hyw-stories .hyw-story{appearance:none;-webkit-appearance:none;display:block;flex:0 0 auto;min-width:0;width:94px;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;text-align:center;text-decoration:none;cursor:pointer;scroll-snap-align:start;box-shadow:none}
 .hyw-stories .hyw-story:hover,.hyw-stories .hyw-story:focus{background:transparent;color:inherit}
+/* Row alignment. Auto margins on the first and last story take the free space and give it up when the row
+   is wider than the screen, so a long row still starts at its first story and scrolls. Centre is the
+   default even without a class, so a page cached before an update is aligned too. */
+.hyw-stories>:first-child{margin-inline-start:auto}
+.hyw-stories>:last-child{margin-inline-end:auto}
+.hyw-stories.hyw-stories--start>:first-child{margin-inline-start:0}
+.hyw-stories.hyw-stories--start>:last-child,.hyw-stories.hyw-stories--end>:last-child{margin-inline-end:0}
+/* The section heading follows the row. */
+.hyw-align-center>.hyw-section-head{flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.hyw-align-end>.hyw-section-head{flex-direction:row-reverse;text-align:end}
+/* The whole widget: when Elementor shrinks it to its content (a row container, "inline" width, a container
+   aligned to one side) the widget itself is moved, otherwise aligning the stories inside it shows nothing. */
+.elementor-widget-hyw-category-stories.hyw-stories-align-center{margin-inline:auto}
+.elementor-widget-hyw-category-stories.hyw-stories-align-right{margin-left:auto}
+.elementor-widget-hyw-category-stories.hyw-stories-align-left{margin-right:auto}
+/* Phones: four stories fit side by side on a 360px screen (sizes set in the widget's style tab still win). */
+@media (max-width:767px){
+  .hyw-stories{gap:8px}
+  .hyw-stories .hyw-story{width:78px}
+  .hyw-story-thumb{width:66px;height:66px}
+}
 .hyw-story-thumb{display:block;width:78px;height:78px;margin:0 auto;padding:3px;border:2px solid var(--hyw-accent);border-radius:50%;transition:transform .25s ease,box-shadow .25s ease}
 .hyw-story:hover .hyw-story-thumb{transform:translateY(-2px) scale(1.03);box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .hyw-story-thumb img,.hyw-widget img.hyw-story-img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
@@ -362,6 +398,9 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-skin-minimal{--hyw-card-border:0 solid transparent;--hyw-card-bg:transparent;--hyw-radius:0px;--hyw-img-radius:12px;--hyw-body-pad:12px 2px 4px;--hyw-card-shadow-hover:none;--hyw-btn-bg:transparent;--hyw-btn-color:var(--hyw-ink);--hyw-btn-radius:0px}
 .hyw-skin-minimal .hyw-card{overflow:visible}
 .hyw-skin-minimal .hyw-add-cart,.hyw-skin-minimal .hyw-select-options{justify-content:flex-start;padding-inline:0;border-width:0 0 1px;border-color:var(--hyw-ink)}
+/* Underlined button: icon at the start with the label beside it; when the label has no room and wraps away, the icon is centred. */
+.hyw-skin-minimal .hyw-add-cart{justify-content:center}
+.hyw-skin-minimal .hyw-add-cart-text{flex:1 0 auto;text-align:start}
 .hyw-skin-minimal .hyw-add-cart:hover,.hyw-skin-minimal .hyw-select-options:hover{background-color:transparent;color:var(--hyw-accent);border-color:var(--hyw-accent)}
 .hyw-skin-minimal .hyw-badge{border-radius:4px}
 .hyw-skin-minimal .hyw-fav{background:transparent;box-shadow:none}
@@ -440,6 +479,8 @@ a.hyw-card:hover{color:var(--hyw-ink)}
 .hyw-skin-editorial .hyw-price{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
 .hyw-skin-editorial .hyw-badge,.hyw-skin-editorial .hyw-featured-badge,.hyw-skin-editorial .hyw-custom-label{border-radius:0;background:var(--hyw-ink);color:#fff;box-shadow:none}
 .hyw-skin-editorial .hyw-add-cart,.hyw-skin-editorial .hyw-select-options{justify-content:space-between;padding-inline:0;border-width:1px 0;border-color:var(--hyw-ink);font-weight:600}
+.hyw-skin-editorial .hyw-add-cart{justify-content:center}
+.hyw-skin-editorial .hyw-add-cart-text{flex:1 0 auto;text-align:end}
 .hyw-skin-editorial .hyw-add-cart:hover,.hyw-skin-editorial .hyw-select-options:hover{background-color:var(--hyw-ink);color:#fff;padding-inline:12px}
 .hyw-skin-editorial .hyw-fav{border-radius:0;box-shadow:none}
 .hyw-skin-editorial .hyw-qty{border-radius:0;border-color:var(--hyw-ink)}
@@ -559,11 +600,27 @@ body.hyw-modal-open{overflow:hidden}
 .hyw-story-modal[dir=rtl] .hyw-story-progress i span{transform-origin:right center}
 .hyw-story-progress i.done span,.hyw-story-progress i.current span{transform:scaleX(1)}
 .hyw-story-content{position:absolute;inset:0}
-.hyw-story-content img{display:block;width:100%;height:100%;object-fit:cover}
-.hyw-story-caption{position:absolute;inset:auto 0 0;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:70px 20px 22px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,0));color:#fff}
-.hyw-story-caption strong{font-size:20px;font-weight:800;line-height:1.5}
-.hyw-story-caption small:empty{display:none}
-.hyw-story-caption a{display:inline-flex;align-items:center;min-height:42px;padding:0 22px;border-radius:999px;background:#fff;color:#111;font-size:14px;font-weight:700;text-decoration:none}
+.hyw-story-content img.hyw-story-image{position:relative;display:block;width:100%;height:100%;object-fit:cover}
+.hyw-story-backdrop{position:absolute;inset:-30px;background:#111 center/cover no-repeat;filter:blur(26px) brightness(.55);transform:scale(1.1)}
+/* A product slide shows the whole picture over a blurred copy of itself; a category slide fills the frame. */
+.hyw-story-frame.is-product .hyw-story-content img.hyw-story-image{height:calc(100% - 170px);padding:64px 0 0;object-fit:contain}
+.hyw-story-head{position:absolute;inset:22px 12px auto;z-index:3;display:flex;align-items:center;gap:8px;padding-inline-end:44px;color:#fff;pointer-events:none}
+.hyw-story-head img.hyw-story-avatar{flex:0 0 auto;width:34px;height:34px;border:2px solid #fff;border-radius:50%;object-fit:cover;background:#333}
+.hyw-story-cat{min-width:0;overflow:hidden;font-size:14px;font-weight:700;line-height:1.6;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.hyw-story-step{flex:0 0 auto;font-size:12px;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.hyw-story-badge{position:absolute;inset-block-start:70px;inset-inline-start:14px;z-index:2;min-width:44px;padding:4px 10px;border-radius:999px;background:#e11d48;color:#fff;font-size:13px;font-weight:800;line-height:1.5;text-align:center}
+.hyw-story-badge:empty{display:none}
+.hyw-story-caption{position:absolute;inset:auto 0 0;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:70px 20px 22px;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,0));color:#fff}
+.hyw-story-caption strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:18px;font-weight:800;line-height:1.6}
+.hyw-story-price{font-size:15px;font-weight:700;line-height:1.7}
+.hyw-story-price:empty,.hyw-story-caption small:empty{display:none}
+.hyw-story-price del{margin-inline-end:8px;font-weight:400;opacity:.65}
+.hyw-story-price ins{text-decoration:none}
+.hyw-story-price .screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hyw-story-caption small{padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-size:12px}
+.hyw-story-caption a{position:relative;z-index:5;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 22px;border-radius:999px;background:#fff;color:#111;font-size:14px;font-weight:700;text-decoration:none}
+.hyw-story-frame.is-product .hyw-story-caption a.hyw-story-cta{align-self:stretch;margin-top:4px}
+.hyw-story-caption a.hyw-story-all{align-self:center;min-height:0;padding:2px 6px;background:none;color:#fff;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:4px;opacity:.9}
 .hyw-story-modal button{position:absolute;z-index:4;margin:0;padding:0;border:0;background:transparent;color:#fff;cursor:pointer;box-shadow:none}
 .hyw-story-close{inset-block-start:22px;inset-inline-end:12px;width:36px;height:36px;border-radius:50%!important;background:rgba(0,0,0,.35)!important;font-size:24px;line-height:1}
 .hyw-story-prev,.hyw-story-next{inset-block:60px 110px;width:34%;border-radius:0}

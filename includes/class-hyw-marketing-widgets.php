@@ -92,7 +92,7 @@ class HYW_Banner_Widget extends HYW_Widget_Base {
 
     protected function render_widget() {
         $s = $this->safe_settings();
-        $type = in_array(($s['style_type'] ?? 'split'), ['split', 'gradient', 'compact'], true) ? $s['style_type'] : 'split';
+        $type = in_array(($s['style_type'] ?? ''), ['split', 'gradient', 'compact'], true) ? $s['style_type'] : 'split';
         $img = $s['image']['url'] ?? '';
         echo '<section' . $this->wrapper_attrs($s, ['hyw-banner', 'hyw-banner-' . $type]) . '><div class="hyw-banner-copy">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         if (!empty($s['tag'])) echo '<span class="hyw-banner-tag">' . esc_html($s['tag']) . '</span>';

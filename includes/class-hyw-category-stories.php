@@ -22,6 +22,14 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         $this->add_control('story_link_text', ['label' => __('متن دکمه مشاهده دسته', 'hooshyar-woo-elements'), 'type' => HYW_CM::TEXT, 'default' => __('مشاهده محصولات', 'hooshyar-woo-elements')]);
         $this->c_switch('story_autoplay', __('پخش خودکار استوری‌ها در نمایشگر', 'hooshyar-woo-elements'), '', ['condition' => ['click_action' => 'story']]);
         $this->add_control('story_duration', ['label' => __('مدت هر استوری (ثانیه)', 'hooshyar-woo-elements'), 'type' => HYW_CM::NUMBER, 'min' => 2, 'max' => 30, 'default' => 5, 'condition' => ['click_action' => 'story', 'story_autoplay' => 'yes']]);
+        $this->add_control('story_products', ['label' => __('تعداد محصول هر دسته در نمایشگر استوری', 'hooshyar-woo-elements'), 'type' => HYW_CM::NUMBER, 'min' => 0, 'max' => 30, 'default' => 10, 'condition' => ['click_action' => 'story'],
+            'description' => __('با باز شدن استوری هر دسته، همین تعداد از محصولات همان دسته یکی‌یکی نمایش داده می‌شود. عدد ۰ یعنی فقط تصویر خود دسته.', 'hooshyar-woo-elements')]);
+        $this->add_control('story_products_source', ['label' => __('کدام محصولات دسته', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'default' => 'latest', 'options' => [
+            'latest' => __('جدیدترین‌ها', 'hooshyar-woo-elements'), 'bestselling' => __('پرفروش‌ترین‌ها', 'hooshyar-woo-elements'), 'sale' => __('تخفیف‌دارها', 'hooshyar-woo-elements'),
+            'featured' => __('محصولات ویژه', 'hooshyar-woo-elements'), 'toprated' => __('بالاترین امتیازها', 'hooshyar-woo-elements'), 'rand' => __('تصادفی', 'hooshyar-woo-elements'),
+        ], 'condition' => ['click_action' => 'story']]);
+        $this->c_switch('story_products_instock', __('فقط محصولات موجود', 'hooshyar-woo-elements'), 'yes', ['condition' => ['click_action' => 'story']]);
+        $this->add_control('story_product_text', ['label' => __('متن دکمه محصول در استوری', 'hooshyar-woo-elements'), 'type' => HYW_CM::TEXT, 'default' => __('مشاهده و خرید', 'hooshyar-woo-elements'), 'condition' => ['click_action' => 'story']]);
         $this->end_controls_section();
 
         $this->start_controls_section('layout_section', ['label' => __('چیدمان (Layout)', 'hooshyar-woo-elements')]);
@@ -33,7 +41,8 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         $this->c_size('hscroll_item_width', __('عرض هر کارت در پیمایش افقی', 'hooshyar-woo-elements'), ['{{WRAPPER}} .hyw-widget' => '--hyw-hscroll-item:{{SIZE}}{{UNIT}};'], [120, 520], ['px', '%'], ['condition' => ['layout' => 'horizontal_scroll']]);
         $this->add_control('story_alignment', ['label' => __('تراز استوری‌ها', 'hooshyar-woo-elements'), 'type' => HYW_CM::CHOOSE, 'options' => [
             'right' => ['title' => __('راست', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-right'], 'center' => ['title' => __('وسط', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-center'], 'left' => ['title' => __('چپ', 'hooshyar-woo-elements'), 'icon' => 'eicon-text-align-left'],
-        ], 'default' => 'center', 'condition' => ['layout' => 'stories']]); // printed as a class in render(), not as generated Elementor CSS
+        ], 'default' => 'center', 'condition' => ['layout' => 'stories'], 'prefix_class' => 'hyw-stories-align-', 'render_type' => 'template',
+            'description' => __('کل المان (عنوان و ردیف استوری‌ها) با همین تراز در صفحه قرار می‌گیرد.', 'hooshyar-woo-elements')]); // printed as classes in the markup, not as generated Elementor CSS
         $this->add_control('image_ratio', ['label' => __('نسبت تصویر', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'default' => '', 'options' => ['' => __('پیش‌فرض چیدمان', 'hooshyar-woo-elements'), '1/1' => '1:1', '4/5' => '4:5', '3/4' => '3:4', '4/3' => '4:3', '16/9' => '16:9'], 'selectors' => ['{{WRAPPER}} .hyw-widget' => '--hyw-ratio:{{VALUE}};'], 'condition' => ['layout!' => 'stories']]);
         $this->add_control('image_crop', ['label' => __('نحوه برش تصویر', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'default' => '', 'options' => ['' => __('پر کردن قاب (Cover)', 'hooshyar-woo-elements'), 'contain' => __('نمایش کامل (Contain)', 'hooshyar-woo-elements')], 'selectors' => ['{{WRAPPER}} .hyw-widget' => '--hyw-fit:{{VALUE}};']]);
         $this->add_control('image_size', ['label' => __('اندازه تصویر', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'options' => ['thumbnail' => __('کوچک', 'hooshyar-woo-elements'), 'medium' => __('متوسط', 'hooshyar-woo-elements'), 'large' => __('بزرگ', 'hooshyar-woo-elements')], 'default' => 'medium']);
@@ -93,9 +102,9 @@ class HYW_Category_Stories extends HYW_Widget_Base {
     protected function render_widget() {
         $s = $this->safe_settings();
         $layouts = array_merge(['stories'], HYW_Helpers::LAYOUTS);
-        $layout = in_array(($s['layout'] ?? 'stories'), $layouts, true) ? $s['layout'] : 'stories';
+        $layout = in_array(($s['layout'] ?? ''), $layouts, true) ? $s['layout'] : 'stories';
         $s['layout'] = $layout;
-        $orderby = in_array(($s['orderby'] ?? 'name'), ['name', 'count', 'menu_order', 'include', 'id'], true) ? $s['orderby'] : 'name';
+        $orderby = in_array(($s['orderby'] ?? ''), ['name', 'count', 'menu_order', 'include', 'id'], true) ? $s['orderby'] : 'name';
         $args = ['taxonomy' => 'product_cat', 'hide_empty' => $this->on($s, 'hide_empty'), 'number' => max(1, (int) ($s['limit'] ?? 12)), 'orderby' => $orderby, 'order' => (($s['order'] ?? 'ASC') === 'DESC') ? 'DESC' : 'ASC'];
         $include = HYW_Helpers::ids($s['category_ids'] ?? []);
         if ($include) $args['include'] = $include;
@@ -110,9 +119,15 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         $is_story = ($s['click_action'] ?? 'story') !== 'link';
         $link_text = (string) ($s['story_link_text'] ?? '');
         if ($link_text === '') $link_text = __('مشاهده محصولات', 'hooshyar-woo-elements');
-        $size = in_array(($s['image_size'] ?? 'medium'), ['thumbnail', 'medium', 'large'], true) ? $s['image_size'] : 'medium';
+        $size = in_array(($s['image_size'] ?? ''), ['thumbnail', 'medium', 'large'], true) ? $s['image_size'] : 'medium';
         $skins = self::get_skin_options();
         $skin = isset($skins[$s['skin'] ?? '']) ? $s['skin'] : 'modern';
+
+        $per_story = isset($s['story_products']) && $s['story_products'] !== '' && $s['story_products'] !== null ? max(0, min(30, (int) $s['story_products'])) : 10;
+        $source = in_array(($s['story_products_source'] ?? ''), ['latest', 'bestselling', 'sale', 'featured', 'toprated', 'rand'], true) ? $s['story_products_source'] : 'latest';
+        $instock = $this->on($s, 'story_products_instock');
+        $product_text = (string) ($s['story_product_text'] ?? '');
+        if ($product_text === '') $product_text = __('مشاهده و خرید', 'hooshyar-woo-elements');
 
         $items = [];
         $stories = [];
@@ -122,26 +137,33 @@ class HYW_Category_Stories extends HYW_Widget_Base {
             if (is_wp_error($url)) $url = '';
             $items[] = ['term' => $term, 'thumb_id' => $thumb_id, 'url' => $url];
             $big = $thumb_id ? wp_get_attachment_image_url($thumb_id, 'large') : '';
-            $stories[] = ['title' => $term->name, 'image' => $big ? $big : wc_placeholder_img_src('woocommerce_single'), 'url' => $url, 'count' => (int) $term->count];
+            $story = ['title' => $term->name, 'image' => $big ? $big : wc_placeholder_img_src('woocommerce_single'), 'url' => $url, 'count' => (int) $term->count];
+            if ($is_story && $per_story > 0) $story['products'] = $this->story_products((int) $term->term_id, $per_story, $source, $instock);
+            $stories[] = $story;
         }
 
         $classes = ['hyw-story-widget', 'hyw-layout-' . $layout];
         if ($layout !== 'stories') $classes[] = 'hyw-skin-' . $skin;
-        echo '<div' . $this->wrapper_attrs($s, $classes) . ' data-story-link-text="' . esc_attr($link_text) . '" data-story-autoplay="' . ($this->on($s, 'story_autoplay', '') ? max(2, (int) ($s['story_duration'] ?? 5)) : 0) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        $align = $this->story_align($s);
+        if ($layout === 'stories') $classes[] = 'hyw-align-' . $align; // the section heading follows the row
+        echo '<div' . $this->wrapper_attrs($s, $classes) . ' data-story-link-text="' . esc_attr($link_text) . '" data-story-product-text="' . esc_attr($product_text) . '" data-story-autoplay="' . ($this->on($s, 'story_autoplay', '') ? max(2, (int) ($s['story_duration'] ?? 5)) : 0) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         $this->render_heading($s, __('دسته‌بندی‌های محبوب', 'hooshyar-woo-elements'));
 
         $render_item = function ($i) use ($items, $s, $layout, $is_story, $link_text, $size) {
             $this->render_item($items[$i], $i, $this->template_for($layout, $i), $s, $is_story, $link_text, $size);
         };
         if ($layout === 'stories') {
-            echo '<div class="hyw-stories hyw-stories--' . $this->story_align($s) . '" role="list" aria-label="' . esc_attr__('استوری دسته‌بندی محصولات', 'hooshyar-woo-elements') . '">';
+            // The alignment is written three ways on purpose (class, inline style, wrapper class from the control),
+            // so it survives a stale stylesheet, a stale cached page and a theme that restyles buttons.
+            $inline = $align === 'center' ? ' style="justify-content:safe center"' : ($align === 'end' ? ' style="justify-content:safe flex-end"' : '');
+            echo '<div class="hyw-stories hyw-stories--' . $align . '"' . $inline . ' role="list" aria-label="' . esc_attr__('استوری دسته‌بندی محصولات', 'hooshyar-woo-elements') . '">';
             for ($i = 0; $i < count($items); $i++) $render_item($i);
             echo '</div>';
         } else {
             $this->render_collection($s, count($items), $render_item, ' data-hyw-items');
         }
         if ($is_story) {
-            echo '<script type="application/json" class="hyw-story-data">' . wp_json_encode($stories, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . '</script>';
+            echo '<script type="application/json" class="hyw-story-data">' . wp_json_encode($stories, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>';
         }
         echo '</div>';
     }
@@ -158,6 +180,62 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         if ($align === 'right') return is_rtl() ? 'start' : 'end';
         if ($align === 'left') return is_rtl() ? 'end' : 'start';
         return 'center';
+    }
+
+    /**
+     * Products shown inside one category story: [{id, t: title, i: image, u: url, p: price html, d: discount %, o: out of stock}].
+     * Only the list of IDs is cached (it is the expensive query, one per category); titles, prices and
+     * stock are read fresh, so nothing a visitor sees is older than the page itself.
+     */
+    private function story_products($term_id, $count, $source, $instock) {
+        if (!function_exists('wc_get_product') || !class_exists('HYW_Helpers')) return [];
+        $version = class_exists('WC_Cache_Helper') ? WC_Cache_Helper::get_transient_version('product') : '0';
+        $key = 'hyw_story_' . md5(implode('|', [$term_id, $count, $source, $instock ? 1 : 0, $version, get_locale()]));
+        $ids = $source === 'rand' ? false : get_transient($key);
+        if (!is_array($ids)) {
+            $modes = ['latest' => 'latest', 'bestselling' => 'bestselling', 'sale' => 'sale', 'featured' => 'featured', 'toprated' => 'toprated', 'rand' => 'latest'];
+            $query = HYW_Helpers::sanitize_product_settings(['categories' => [$term_id], 'orderby' => $source === 'rand' ? 'rand' : '', 'hide_out_of_stock' => $instock ? 'yes' : '']);
+            $result = HYW_Helpers::query_products($modes[$source], $query, 0, $count);
+            $ids = [];
+            foreach ($result['products'] as $product) $ids[] = (int) $product->get_id();
+            if ($source !== 'rand') set_transient($key, $ids, HOUR_IN_SECONDS);
+        }
+        $ids = array_values(array_filter(array_map('absint', $ids)));
+        if (!$ids) return [];
+        // Two or three queries for the whole story instead of two per product.
+        if (function_exists('_prime_post_caches')) _prime_post_caches($ids, true, true);
+        $products = [];
+        $image_ids = [];
+        foreach ($ids as $id) {
+            $product = wc_get_product($id);
+            if (!$product instanceof WC_Product || $product->get_status() !== 'publish') continue;
+            if ($instock && !$product->is_in_stock()) continue;
+            $products[] = $product;
+            if ($product->get_image_id()) $image_ids[] = (int) $product->get_image_id();
+        }
+        if ($image_ids && function_exists('_prime_post_caches')) _prime_post_caches($image_ids, false, true);
+        $out = [];
+        foreach ($products as $product) {
+            $id = (int) $product->get_id();
+            $image_id = (int) $product->get_image_id();
+            $image = $image_id ? wp_get_attachment_image_url($image_id, 'woocommerce_single') : '';
+            $row = [
+                'id' => (int) $id, 't' => $product->get_name(), 'i' => $image ? $image : wc_placeholder_img_src('woocommerce_single'),
+                'u' => get_permalink($id), 'p' => self::compact_price((string) $product->get_price_html()),
+            ];
+            $percent = (int) HYW_Helpers::discount_percent($product);
+            if ($percent > 0) $row['d'] = $percent;
+            if (!$product->is_in_stock()) $row['o'] = 1;
+            $out[] = $row;
+        }
+        return $out;
+    }
+
+    /** Price for the story viewer: numbers, currency and the struck-through old price only, to keep the page light. */
+    private static function compact_price($html) {
+        $html = preg_replace('#<span[^>]*class="[^"]*screen-reader-text[^"]*"[^>]*>.*?</span>#is', '', $html);
+        if (!is_string($html)) return '';
+        return trim((string) preg_replace('/\s+/', ' ', wp_kses($html, ['del' => [], 'ins' => [], 'bdi' => [], 'small' => []])));
     }
 
     private function image_html($item, $size, $class = 'hyw-cat-img') {

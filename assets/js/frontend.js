@@ -49,8 +49,14 @@
   $(d).on('click', '.hyw-qty-plus', function () { stepQty($(this), 1); });
   $(d).on('click', '.hyw-qty-minus', function () { stepQty($(this), -1); });
   $(d).on('change', '.hyw-qty-input', function () {
-    var $i = $(this), max = parseInt($i.attr('max'), 10) || Infinity;
-    $i.val(Math.max(1, Math.min(max, parseInt($i.val(), 10) || 1)));
+    var $i = $(this), max = parseInt($i.attr('max'), 10) || Infinity, v = Math.max(1, Math.min(max, parseInt($i.val(), 10) || 1));
+    $i.val(v);
+    // WooCommerce's own button reads the amount from its data-quantity attribute (and from the link when AJAX is off).
+    $i.closest('.hyw-product').find('.hyw-add-cart[data-hyw-native]').each(function () {
+      var $b = $(this), href = String($b.attr('href') || '');
+      $b.attr('data-quantity', v).data('quantity', v);
+      if (href.indexOf('add-to-cart=') > -1) $b.attr('href', href.replace(/([?&])quantity=\d+/, '').replace(/[?&]$/, '') + (v > 1 ? '&quantity=' + v : ''));
+    });
   });
 
   /* ---------------- Favourites (stored in the browser) ---------------- */
@@ -125,9 +131,16 @@
   /* ---------------- Add to cart ---------------- */
 
   $(d).on('click', '.hyw-add-cart', function (e) {
-    e.preventDefault();
     var $btn = $(this), $card = $btn.closest('.hyw-product');
+    // A WooCommerce-native button: WooCommerce's own script adds the product and the theme shows its effect,
+    // so there is nothing to do here. When that script is not on the page (AJAX add to cart switched off in
+    // WooCommerce, or the script removed by the theme or an optimiser) the product is added from here
+    // instead, without leaving the page, and the same WooCommerce events are fired.
+    var wcScript = !!w.wc_add_to_cart_params;
+    if ($btn.is('[data-hyw-native]') && wcScript) return;
+    e.preventDefault();
     if ($btn.hasClass('is-loading') || !$card.length) return;
+    var themeEffect = $card.attr('data-cart-effect') === 'theme';
     var id = parseInt($card.attr('data-product-id'), 10), qty = Math.max(1, parseInt($card.find('.hyw-qty-input').val(), 10) || 1), v = { id: 0, attrs: {} };
     if ($card.attr('data-variable') === '1') {
       v = getVariation($card);
@@ -138,12 +151,21 @@
         return;
       }
     }
+    var payload = { action: 'hyw_add_to_cart', nonce: L.nonce, product_id: id, quantity: qty, variation_id: v.id, variation: v.attrs };
     $btn.prop('disabled', true).addClass('is-loading').attr('aria-busy', 'true');
-    $.post(L.ajaxUrl, { action: 'hyw_add_to_cart', nonce: L.nonce, product_id: id, quantity: qty, variation_id: v.id, variation: v.attrs })
+    // The same events WooCommerce fires, so a theme's cart effect also runs for products added from here.
+    $(d.body).trigger('adding_to_cart', [$btn, payload]);
+    $.post(L.ajaxUrl, payload)
       .done(function (resp) {
         if (resp && resp.fragments) {
           $.each(resp.fragments, function (selector, html) { $(selector).replaceWith(html); });
           $(d.body).trigger('added_to_cart', [resp.fragments, resp.cart_hash, $btn]);
+          if (themeEffect) {
+            $btn.addClass('added');
+            // WooCommerce's script adds its "view cart" link on the event above; without it, say it here.
+            if (!wcScript) notice($card, L.added || '', false);
+            return;
+          }
           $btn.addClass('is-added');
           w.setTimeout(function () { $btn.removeClass('is-added'); }, 2200);
           notice($card, L.added || '', false);
@@ -158,6 +180,21 @@
         notice($card, m || L.error || '', true);
       })
       .always(function () { $btn.prop('disabled', false).removeClass('is-loading').removeAttr('aria-busy'); });
+  });
+
+  /* ---------------- Second image on hover ---------------- */
+
+  // The alternative picture is downloaded the first time a pointer enters the card, then swapped by CSS.
+  $(d).on('mouseenter focusin', '.hyw-product', function () {
+    $(this).find('img.hyw-product-img-alt[data-hyw-src]').each(function () {
+      var img = this, src = img.getAttribute('data-hyw-src'), set = img.getAttribute('data-hyw-srcset');
+      img.removeAttribute('data-hyw-src');
+      img.removeAttribute('data-hyw-srcset');
+      img.onload = function () { img.classList.add('is-ready'); };
+      if (set) img.srcset = set;
+      img.src = src;
+      if (img.complete && img.naturalWidth) img.classList.add('is-ready');
+    });
   });
 
   /* ---------------- Load more ---------------- */

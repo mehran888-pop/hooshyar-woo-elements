@@ -131,7 +131,7 @@ class HYW_Articles_Widget extends HYW_Widget_Base {
     private function build_query($s, $paged, $per_page) {
         $types = $this->post_types();
         $post_type = isset($types[$s['post_type'] ?? 'post']) ? $s['post_type'] : 'post';
-        $orderby = in_array(($s['orderby'] ?? 'date'), ['date', 'modified', 'title', 'comment_count', 'menu_order', 'post__in', 'rand'], true) ? $s['orderby'] : 'date';
+        $orderby = in_array(($s['orderby'] ?? ''), ['date', 'modified', 'title', 'comment_count', 'menu_order', 'post__in', 'rand'], true) ? $s['orderby'] : 'date';
         $offset = max(0, (int) ($s['offset'] ?? 0));
         $args = [
             'post_type' => $post_type, 'post_status' => 'publish', 'posts_per_page' => $per_page,

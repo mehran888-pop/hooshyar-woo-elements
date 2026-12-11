@@ -198,7 +198,7 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
     /** @return array<int,array{name:string,logo:string,logo_id:int,url:string,link:mixed,count:int|null,desc:string}> */
     private function get_brands($s) {
         $brands = [];
-        $size = in_array(($s['logo_size'] ?? 'medium'), ['thumbnail', 'medium', 'medium_large', 'large', 'full'], true) ? $s['logo_size'] : 'medium';
+        $size = in_array(($s['logo_size'] ?? ''), ['thumbnail', 'medium', 'medium_large', 'large', 'full'], true) ? $s['logo_size'] : 'medium';
         if (($s['source'] ?? 'auto') === 'custom') {
             foreach ((array) ($s['custom_brands'] ?? []) as $row) {
                 $name = trim((string) ($row['name'] ?? ''));
@@ -210,7 +210,7 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
         }
         $taxonomy = $this->resolve_taxonomy($s);
         if ($taxonomy === '') return [];
-        $orderby = in_array(($s['orderby'] ?? 'name'), ['name', 'count', 'include', 'id'], true) ? $s['orderby'] : 'name';
+        $orderby = in_array(($s['orderby'] ?? ''), ['name', 'count', 'include', 'id'], true) ? $s['orderby'] : 'name';
         $args = ['taxonomy' => $taxonomy, 'hide_empty' => $this->on($s, 'hide_empty', ''), 'number' => max(1, min(100, (int) ($s['brands_count'] ?? 12))), 'orderby' => $orderby, 'order' => (($s['order'] ?? 'ASC') === 'DESC') ? 'DESC' : 'ASC'];
         $include = HYW_Helpers::ids($s[self::terms_control_id($taxonomy)] ?? []);
         foreach (preg_split('/[\s,]+/', (string) ($s['term_ids_text'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $token) {

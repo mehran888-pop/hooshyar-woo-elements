@@ -262,7 +262,7 @@ class HYW_Hero_Widget extends HYW_Widget_Base {
                 $title = $this->txt('title');
                 if ($title === '' && $this->product) $title = $this->product->get_name();
                 if (!$this->shown('show_title') || $title === '') return '';
-                $tag = in_array(($s['title_tag'] ?? 'h2'), ['h1', 'h2', 'h3', 'div'], true) ? $s['title_tag'] : 'h2';
+                $tag = in_array(($s['title_tag'] ?? ''), ['h1', 'h2', 'h3', 'div'], true) ? $s['title_tag'] : 'h2';
                 return '<' . $tag . ' class="hyw-hero-title" data-hyw-anim>' . nl2br(esc_html($title)) . '</' . $tag . '>';
             case 'desc':
                 $desc = $this->txt('description');

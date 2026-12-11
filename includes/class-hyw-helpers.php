@@ -12,6 +12,7 @@ final class HYW_Helpers {
         'show_image', 'show_title', 'show_excerpt', 'show_regular_price', 'show_sale_price', 'show_discount_percent',
         'show_discount_badge', 'show_rating', 'show_stock', 'show_countdown', 'show_add_to_cart', 'show_wishlist',
         'show_featured_badge', 'show_attributes', 'show_custom_label', 'show_variations', 'show_quantity', 'show_sale_timer',
+        'show_cart_text', 'hover_image',
     ];
 
     const LAYOUTS = ['grid', 'masonry', 'asymmetric', 'carousel', 'slider', 'horizontal_scroll', '3d_cards', 'featured', 'editorial', 'compact_list'];
@@ -242,7 +243,10 @@ final class HYW_Helpers {
         $out['hide_out_of_stock'] = (isset($raw['hide_out_of_stock']) && self::is_yes($raw['hide_out_of_stock'])) ? 'yes' : '';
         $out['featured'] = (isset($raw['featured']) && self::is_yes($raw['featured'])) ? 'yes' : '';
         $out['total_limit'] = isset($raw['total_limit']) ? min(500, absint($raw['total_limit'])) : 0;
-        $out['custom_label_text'] = isset($raw['custom_label_text']) ? sanitize_text_field((string) $raw['custom_label_text']) : '';
+        $out['custom_label_text'] = isset($raw['custom_label_text']) && is_scalar($raw['custom_label_text']) ? sanitize_text_field((string) $raw['custom_label_text']) : '';
+        $cart_text = isset($raw['cart_text']) && is_scalar($raw['cart_text']) ? sanitize_text_field((string) $raw['cart_text']) : '';
+        $out['cart_text'] = function_exists('mb_substr') ? mb_substr($cart_text, 0, 60) : substr($cart_text, 0, 120);
+        $out['cart_effect'] = (isset($raw['cart_effect']) && $raw['cart_effect'] === 'plugin') ? 'plugin' : 'theme';
         $out['sale_end_override'] = isset($raw['sale_end_override']) ? preg_replace('/[^0-9:\- ]/', '', (string) $raw['sale_end_override']) : '';
         $size = isset($raw['image_size']) ? sanitize_key($raw['image_size']) : 'woocommerce_thumbnail';
         $out['image_size'] = in_array($size, ['woocommerce_thumbnail', 'woocommerce_single', 'medium', 'medium_large', 'large', 'full'], true) ? $size : 'woocommerce_thumbnail';
