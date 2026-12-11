@@ -60,7 +60,7 @@ class HYW_Products_Widget extends HYW_Widget_Base {
         $this->start_controls_section('query', ['label' => __('کوئری محصولات (Query)', 'hooshyar-woo-elements')]);
         $this->add_control('categories', ['label' => __('انتخاب دسته‌بندی', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT2, 'multiple' => true, 'options' => HYW_Helpers::term_options('product_cat'), 'label_block' => true]);
         $this->add_control('tags', ['label' => __('فیلتر برچسب محصول', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT2, 'multiple' => true, 'options' => HYW_Helpers::term_options('product_tag'), 'label_block' => true]);
-        $this->add_control('include_products', ['label' => __('انتخاب محصولات خاص', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT2, 'multiple' => true, 'options' => HYW_Helpers::post_options('product'), 'label_block' => true, 'description' => __('اگر پر شود فقط همین محصولات نمایش داده می‌شوند (۲۰۰ محصول اخیر در فهرست).', 'hooshyar-woo-elements')]);
+        $this->add_control('include_products', ['label' => __('انتخاب محصولات خاص', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT2, 'multiple' => true, 'options' => HYW_Helpers::post_options('product'), 'label_block' => true, 'description' => __('اگر پر شود فقط همین محصولات نمایش داده می‌شوند (۱۰۰ محصول اخیر در فهرست).', 'hooshyar-woo-elements')]);
         $this->add_control('exclude_products', ['label' => __('حذف محصولات خاص', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT2, 'multiple' => true, 'options' => HYW_Helpers::post_options('product'), 'label_block' => true]);
         $this->c_switch('featured', __('فقط محصولات ویژه', 'hooshyar-woo-elements'), '');
         $this->add_control('stock_status', ['label' => __('وضعیت موجودی', 'hooshyar-woo-elements'), 'type' => HYW_CM::SELECT, 'options' => ['' => __('همه', 'hooshyar-woo-elements'), 'instock' => __('فقط موجود (حذف ناموجودها)', 'hooshyar-woo-elements'), 'outofstock' => __('فقط ناموجود', 'hooshyar-woo-elements')], 'default' => 'instock']);
@@ -177,8 +177,8 @@ class HYW_Products_Widget extends HYW_Widget_Base {
         }]);
     }
 
-    protected function render() {
-        $s = $this->get_settings_for_display();
+    protected function render_widget() {
+        $s = $this->safe_settings();
         $layout = in_array(($s['layout'] ?? 'grid'), HYW_Helpers::LAYOUTS, true) ? $s['layout'] : 'grid';
         $s['layout'] = $layout;
         $skins = self::get_skin_options();

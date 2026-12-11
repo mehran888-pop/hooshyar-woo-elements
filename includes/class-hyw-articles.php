@@ -176,8 +176,8 @@ class HYW_Articles_Widget extends HYW_Widget_Base {
         }
     }
 
-    protected function render() {
-        $s = $this->get_settings_for_display();
+    protected function render_widget() {
+        $s = $this->safe_settings();
         $layout = isset(self::layouts()[$s['layout'] ?? 'grid']) ? $s['layout'] : 'grid';
         $s['layout'] = $layout;
         $this->s = $s;

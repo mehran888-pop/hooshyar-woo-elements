@@ -44,7 +44,17 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
         return array_slice($choices, 0, 24, true);
     }
 
-    private static function terms_control_id($taxonomy) { return 'terms__' . preg_replace('/[^a-z0-9_]/', '_', strtolower($taxonomy)); }
+    /**
+     * Control id of the term picker of one taxonomy. Taxonomy names are not always ASCII — WooCommerce
+     * attributes with Persian names are registered as e.g. `pa_رنگ` — and replacing every other byte
+     * with "_" gave several taxonomies the same id, so Elementor refused all pickers but the first.
+     * Plain names keep the id they had in 2.0.0; anything else gets a hash of the full name.
+     */
+    private static function terms_control_id($taxonomy) {
+        $taxonomy = (string) $taxonomy;
+        if (preg_match('/^[a-z0-9_-]+$/', $taxonomy)) return 'terms__' . str_replace('-', '_', $taxonomy);
+        return 'terms__t_' . substr(md5($taxonomy), 0, 12);
+    }
 
     protected function register_controls() {
         $detected = HYW_Helpers::detect_brand_taxonomies();
@@ -249,8 +259,8 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
     /* Render                                                              */
     /* ------------------------------------------------------------------ */
 
-    protected function render() {
-        $s = $this->get_settings_for_display();
+    protected function render_widget() {
+        $s = $this->safe_settings();
         $mode = isset(self::modes()[$s['mode'] ?? 'grid']) ? $s['mode'] : 'grid';
         $s['mode'] = $mode;
         $this->s = $s;

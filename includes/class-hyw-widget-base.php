@@ -18,6 +18,46 @@ abstract class HYW_Widget_Base extends \Elementor\Widget_Base {
     public function get_keywords() { return ['hooshyar', 'hyw', 'woocommerce', 'shop', 'فروشگاه', 'هوشیار']; }
 
     /* ------------------------------------------------------------------ */
+    /* Guarded rendering                                                   */
+    /* ------------------------------------------------------------------ */
+
+    /** Every widget renders through render_widget(); see render() below. */
+    abstract protected function render_widget();
+
+    /**
+     * A fatal error inside one widget must never take the page down: on the front end that is a white
+     * screen, and inside the Elementor preview it leaves the editor on its loading spinner forever.
+     * The output is buffered so that a failure leaves no half-open markup behind; editors get the reason
+     * in place of the widget, visitors get nothing, and the error is always written to the PHP log.
+     */
+    protected function render() {
+        $level = ob_get_level();
+        ob_start();
+        try {
+            $this->render_widget();
+            echo ob_get_clean(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built.
+        } catch (\Throwable $e) {
+            while (ob_get_level() > $level) ob_end_clean();
+            HYW_Helpers::log_error($this->get_name(), $e);
+            if (HYW_Helpers::is_edit_context()) {
+                echo '<div class="hyw-widget-error" role="alert" dir="rtl" style="padding:14px 16px;border:1px dashed #e11d48;border-radius:10px;background:#fff1f2;color:#9f1239;font-size:13px;line-height:1.9">'
+                    . '<strong>' . esc_html(sprintf(__('ابزارک «%s» نمایش داده نشد.', 'hooshyar-woo-elements'), $this->get_title())) . '</strong><br>'
+                    . '<span dir="ltr" style="display:block;text-align:left;font-family:monospace;font-size:12px">' . esc_html($e->getMessage() . ' — ' . basename($e->getFile()) . ':' . $e->getLine()) . '</span></div>';
+            }
+        }
+    }
+
+    /**
+     * Settings for render_widget(), with every value forced into the shape its control type guarantees.
+     * Elementor's own UI only ever saves these shapes; imported, hand-edited or otherwise damaged element
+     * data can hold anything, and render code is written against the shapes.
+     */
+    protected function safe_settings() {
+        $settings = $this->get_settings_for_display();
+        return HYW_Helpers::shape_settings(is_array($settings) ? $settings : [], (array) $this->get_controls());
+    }
+
+    /* ------------------------------------------------------------------ */
     /* Small control helpers (thin wrappers over standard Elementor controls) */
     /* ------------------------------------------------------------------ */
 

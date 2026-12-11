@@ -26,8 +26,8 @@ class HYW_Category_Filter_Widget extends HYW_Widget_Base {
         $this->register_common_style_controls(false);
     }
 
-    protected function render() {
-        $s = $this->get_settings_for_display();
+    protected function render_widget() {
+        $s = $this->safe_settings();
         $args = ['taxonomy' => 'product_cat', 'hide_empty' => false, 'orderby' => 'menu_order', 'order' => 'ASC'];
         $include = HYW_Helpers::ids($s['category_ids'] ?? []);
         if ($include) $args['include'] = $include;
@@ -90,8 +90,8 @@ class HYW_Banner_Widget extends HYW_Widget_Base {
         $this->register_common_style_controls(false, false);
     }
 
-    protected function render() {
-        $s = $this->get_settings_for_display();
+    protected function render_widget() {
+        $s = $this->safe_settings();
         $type = in_array(($s['style_type'] ?? 'split'), ['split', 'gradient', 'compact'], true) ? $s['style_type'] : 'split';
         $img = $s['image']['url'] ?? '';
         echo '<section' . $this->wrapper_attrs($s, ['hyw-banner', 'hyw-banner-' . $type]) . '><div class="hyw-banner-copy">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -141,8 +141,8 @@ class HYW_Content_Slider_Widget extends HYW_Widget_Base {
         $this->register_carousel_style_controls();
     }
 
-    protected function render() {
-        $s = $this->get_settings_for_display();
+    protected function render_widget() {
+        $s = $this->safe_settings();
         $slides = $s['slides'] ?? [];
         if (!$slides) {
             if (HYW_Helpers::is_edit_context()) echo '<div class="hyw-widget hyw-empty">' . esc_html__('برای نمایش اسلایدر، حداقل یک اسلاید اضافه کنید.', 'hooshyar-woo-elements') . '</div>';

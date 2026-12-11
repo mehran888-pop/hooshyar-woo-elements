@@ -90,8 +90,8 @@ class HYW_Category_Stories extends HYW_Widget_Base {
         }
     }
 
-    protected function render() {
-        $s = $this->get_settings_for_display();
+    protected function render_widget() {
+        $s = $this->safe_settings();
         $layouts = array_merge(['stories'], HYW_Helpers::LAYOUTS);
         $layout = in_array(($s['layout'] ?? 'stories'), $layouts, true) ? $s['layout'] : 'stories';
         $s['layout'] = $layout;

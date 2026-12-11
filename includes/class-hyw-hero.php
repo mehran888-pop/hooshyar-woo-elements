@@ -393,8 +393,8 @@ class HYW_Hero_Widget extends HYW_Widget_Base {
     /* Render                                                              */
     /* ------------------------------------------------------------------ */
 
-    protected function render() {
-        $s = $this->get_settings_for_display();
+    protected function render_widget() {
+        $s = $this->safe_settings();
         $legacy = ['overlay' => 'fullscreen', 'minimal' => 'luxury'];
         $layout = $s['layout'] ?? 'split';
         if (isset($legacy[$layout])) $layout = $legacy[$layout];

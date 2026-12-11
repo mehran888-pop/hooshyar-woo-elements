@@ -40,24 +40,104 @@ final class HYW_Helpers {
         return is_admin() || self::is_edit_context();
     }
 
-    public static function term_options($taxonomy, $limit = 300) {
+    /** Option labels are repeated in the config of every widget that offers the list, so they are kept short. */
+    private static function option_label($text, $length = 42) {
+        $text = trim(wp_strip_all_tags((string) $text));
+        if (function_exists('mb_strlen') && mb_strlen($text) > $length) $text = rtrim(mb_substr($text, 0, $length)) . '…';
+        return $text;
+    }
+
+    public static function term_options($taxonomy, $limit = 200) {
         static $cache = [];
         if (!self::wants_options() || !taxonomy_exists($taxonomy)) return [];
         if (isset($cache[$taxonomy])) return $cache[$taxonomy];
-        $terms = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false, 'number' => $limit]);
         $options = [];
-        if (!is_wp_error($terms)) foreach ($terms as $term) $options[$term->term_id] = $term->name;
+        try {
+            $terms = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false, 'number' => $limit, 'orderby' => 'count', 'order' => 'DESC', 'update_term_meta_cache' => false]);
+            if (is_array($terms)) {
+                foreach ($terms as $term) {
+                    if (is_object($term) && isset($term->term_id)) $options[$term->term_id] = self::option_label($term->name);
+                }
+            }
+        } catch (\Throwable $e) {
+            self::log_error('term_options:' . $taxonomy, $e);
+        }
         return $cache[$taxonomy] = $options;
     }
 
-    public static function post_options($post_type, $limit = 200) {
+    /**
+     * The most recent published posts of a type as [id => title]. One query, no per-post lookups: this
+     * runs while Elementor builds the editor configuration, for every widget that has a post picker.
+     */
+    public static function post_options($post_type, $limit = 100) {
         static $cache = [];
         if (!self::wants_options() || !post_type_exists($post_type)) return [];
         if (isset($cache[$post_type])) return $cache[$post_type];
-        $ids = get_posts(['post_type' => $post_type, 'post_status' => 'publish', 'numberposts' => $limit, 'orderby' => 'date', 'order' => 'DESC', 'fields' => 'ids', 'suppress_filters' => false]);
         $options = [];
-        foreach ($ids as $id) $options[$id] = wp_strip_all_tags(get_the_title($id)) . ' (#' . $id . ')';
+        try {
+            $posts = get_posts(['post_type' => $post_type, 'post_status' => 'publish', 'numberposts' => $limit, 'orderby' => 'date', 'order' => 'DESC', 'suppress_filters' => false, 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false]);
+            foreach ((array) $posts as $post) {
+                if (is_object($post) && isset($post->ID)) $options[$post->ID] = self::option_label($post->post_title) . ' (#' . $post->ID . ')';
+            }
+        } catch (\Throwable $e) {
+            self::log_error('post_options:' . $post_type, $e);
+        }
         return $cache[$post_type] = $options;
+    }
+
+    /** Errors the plugin recovers from are still recorded, so they can be found and reported. */
+    public static function log_error($where, $e) {
+        if (!($e instanceof \Throwable)) return;
+        error_log(sprintf('Hooshyar WooCommerce Elements [%s]: %s in %s:%d', $where, $e->getMessage(), $e->getFile(), $e->getLine())); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+    }
+
+    /**
+     * Force saved settings into the shape their control type guarantees (see HYW_Widget_Base::safe_settings()).
+     * Unknown control types and unknown keys are left untouched.
+     */
+    public static function shape_settings(array $settings, array $controls, $depth = 0) {
+        static $scalar = ['text', 'textarea', 'number', 'select', 'switcher', 'choose', 'color', 'date_time', 'hidden', 'wysiwyg', 'code', 'font', 'animation', 'hover_animation', 'exit_animation', 'popover_toggle'];
+        static $arrays = [
+            'slider' => ['unit' => 'px', 'size' => ''],
+            'dimensions' => ['unit' => 'px', 'top' => '', 'right' => '', 'bottom' => '', 'left' => '', 'isLinked' => true],
+            'media' => ['url' => '', 'id' => ''],
+            'url' => ['url' => '', 'is_external' => '', 'nofollow' => ''],
+            'icons' => ['value' => '', 'library' => ''],
+            'image_dimensions' => ['width' => '', 'height' => ''],
+            'box_shadow' => [], 'text_shadow' => [], 'gallery' => [],
+        ];
+        foreach ($controls as $id => $control) {
+            if (!is_array($control) || !array_key_exists($id, $settings) || $settings[$id] === null) continue;
+            $type = isset($control['type']) ? $control['type'] : '';
+            $value = $settings[$id];
+            $default = array_key_exists('default', $control) ? $control['default'] : null;
+            if (in_array($type, $scalar, true)) {
+                if (!is_scalar($value)) $settings[$id] = is_scalar($default) ? $default : '';
+            } elseif (isset($arrays[$type])) {
+                if (!is_array($value)) {
+                    $settings[$id] = is_array($default) ? $default : $arrays[$type];
+                    // A bare address where a link or an image is expected is still usable.
+                    if (($type === 'url' || $type === 'media') && is_string($value) && $value !== '') $settings[$id] = array_merge($arrays[$type], ['url' => $value]);
+                }
+            } elseif ($type === 'select2') {
+                if (!empty($control['multiple'])) {
+                    $settings[$id] = array_values(array_filter(is_array($value) ? $value : [$value], 'is_scalar'));
+                } elseif (!is_scalar($value)) {
+                    $settings[$id] = is_scalar($default) ? $default : '';
+                }
+            } elseif ($type === 'repeater') {
+                $rows = [];
+                $fields = [];
+                foreach ((isset($control['fields']) && is_array($control['fields'])) ? $control['fields'] : [] as $key => $field) {
+                    if (is_array($field)) $fields[isset($field['name']) ? $field['name'] : $key] = $field;
+                }
+                foreach (is_array($value) ? $value : [] as $row) {
+                    if (is_array($row)) $rows[] = ($depth < 2 && $fields) ? self::shape_settings($row, $fields, $depth + 1) : $row;
+                }
+                $settings[$id] = $rows;
+            }
+        }
+        return $settings;
     }
 
     /** Active Elementor breakpoints as [name => ['value' => px, 'direction' => max|min]]. */
