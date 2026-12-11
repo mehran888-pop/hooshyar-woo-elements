@@ -214,7 +214,7 @@ class HYW_Brands_Widget extends HYW_Widget_Base {
         $args = ['taxonomy' => $taxonomy, 'hide_empty' => $this->on($s, 'hide_empty', ''), 'number' => max(1, min(100, (int) ($s['brands_count'] ?? 12))), 'orderby' => $orderby, 'order' => (($s['order'] ?? 'ASC') === 'DESC') ? 'DESC' : 'ASC'];
         $include = HYW_Helpers::ids($s[self::terms_control_id($taxonomy)] ?? []);
         foreach (preg_split('/[\s,]+/', (string) ($s['term_ids_text'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $token) {
-            if (ctype_digit($token)) { $include[] = (int) $token; continue; }
+            if (preg_match('/^\d+$/', $token)) { $include[] = (int) $token; continue; }
             $term = get_term_by('slug', sanitize_title($token), $taxonomy);
             if ($term && !is_wp_error($term)) $include[] = (int) $term->term_id;
         }

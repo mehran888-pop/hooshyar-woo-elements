@@ -450,7 +450,7 @@ final class HYW_Helpers {
         }
         foreach (self::product_taxonomies() as $taxonomy => $label) {
             if (isset($cache[$taxonomy])) continue;
-            if (stripos($taxonomy, 'brand') !== false || stripos($label, 'brand') !== false || mb_strpos($label, 'برند') !== false) {
+            if (stripos($taxonomy, 'brand') !== false || stripos($label, 'brand') !== false || strpos((string) $label, 'برند') !== false) {
                 $cache[$taxonomy] = $label . ' (' . $taxonomy . ')';
             }
         }

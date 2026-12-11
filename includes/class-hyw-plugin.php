@@ -19,6 +19,47 @@ final class HYW_Elements_Plugin {
     private function __construct() {
         add_action('before_woocommerce_init', [$this, 'declare_wc_compatibility']);
         add_action('plugins_loaded', [$this, 'init'], 20);
+        if (self::is_editor_data_request()) {
+            $this->keep_json_clean();
+            add_action('init', [$this, 'raise_editor_memory'], 0);
+            add_action('rest_api_init', [$this, 'keep_json_clean'], 0);
+        }
+    }
+
+    /**
+     * True for the background requests the Elementor editor makes while it opens: its REST routes and
+     * its "elementor_ajax" calls. They must answer with pure JSON, otherwise the editor never leaves
+     * the loading screen.
+     */
+    public static function is_editor_data_request() {
+        if (defined('DOING_AJAX') && DOING_AJAX) {
+            return isset($_REQUEST['action']) && $_REQUEST['action'] === 'elementor_ajax'; // phpcs:ignore WordPress.Security.NonceVerification
+        }
+        $uri = isset($_SERVER['REQUEST_URI']) ? rawurldecode((string) $_SERVER['REQUEST_URI']) : '';
+        $prefix = function_exists('rest_get_url_prefix') ? rest_get_url_prefix() : 'wp-json';
+        $is_rest = strpos($uri, '/' . $prefix . '/') !== false || strpos($uri, 'rest_route=') !== false;
+        if (!$is_rest) return false;
+        if (strpos($uri, '/elementor') !== false) return true;
+        $referer = isset($_SERVER['HTTP_REFERER']) ? (string) $_SERVER['HTTP_REFERER'] : '';
+        return strpos($referer, 'action=elementor') !== false || strpos($referer, 'elementor-preview=') !== false;
+    }
+
+    /**
+     * WordPress hides PHP messages in AJAX responses and in requests that announce JSON, but the REST
+     * requests of the Elementor editor do not announce it. On a server that prints PHP messages, one
+     * notice from any plugin or from the theme then lands in front of the JSON and the editor reports
+     * "JSON.parse: unexpected character". The messages are still written to the error log.
+     */
+    public function keep_json_clean() {
+        if (function_exists('ini_set')) @ini_set('display_errors', '0'); // phpcs:ignore WordPress.PHP.IniSet, WordPress.PHP.NoSilencedErrors
+    }
+
+    /**
+     * Admin screens get the larger admin memory limit from WordPress, the editor's background requests
+     * do not, although they build the control lists of every widget on the page. Ask for the same limit.
+     */
+    public function raise_editor_memory() {
+        if (function_exists('wp_raise_memory_limit') && current_user_can('edit_posts')) wp_raise_memory_limit('admin');
     }
 
     /** The plugin never touches order storage or cart/checkout blocks, so it is safe with both. */
