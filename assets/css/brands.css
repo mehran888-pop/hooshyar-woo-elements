@@ -1,0 +1,85 @@
+/*!
+ * Hooshyar WooCommerce Elements 2.0 — HYW Brands (7 modes)
+ */
+.hyw-brands-widget{--hyw-logo-ratio:3/2;--hyw-logo-h:64px;--hyw-logo-w:78%;--hyw-logo-opacity:1;--hyw-logo-scale:1.08;--hyw-cols:2}
+@media (min-width:768px){.hyw-brands-widget{--hyw-cols:4}}
+@media (min-width:1025px){.hyw-brands-widget{--hyw-cols:6}}
+
+/* ---------- shared item ---------- */
+.hyw-brand{position:relative;min-width:0;color:var(--hyw-ink);text-decoration:none}
+.hyw-brand-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;border:1px solid var(--hyw-line);border-radius:16px;background-color:#fff;transition:border-color .3s ease,box-shadow .3s ease,background-color .3s ease,transform .35s cubic-bezier(.2,.7,.2,1),opacity .35s ease,filter .35s ease}
+a.hyw-brand-logo:hover{border-color:var(--hyw-accent);box-shadow:0 12px 30px rgba(20,25,35,.09);color:var(--hyw-ink)}
+.hyw-brand-media{display:grid;place-items:center;width:100%;aspect-ratio:var(--hyw-logo-ratio);min-height:0;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.hyw-brand-img,.hyw-widget img.hyw-brand-img{display:block;width:auto;height:auto;max-width:var(--hyw-logo-w);max-height:min(var(--hyw-logo-h),100%);object-fit:contain;opacity:var(--hyw-logo-opacity);transition:filter .35s ease,opacity .35s ease}
+.hyw-brand-textmark span{max-width:100%;padding:0 6px;font-size:clamp(13px,1.3vw,17px);font-weight:800;letter-spacing:.01em;line-height:1.5;text-align:center;overflow-wrap:anywhere;opacity:var(--hyw-logo-opacity)}
+.hyw-brand-name{display:block;font-size:13px;font-weight:700;line-height:1.6;text-align:center}
+.hyw-brand-count{display:inline-flex;align-items:center;padding:1px 10px;border-radius:999px;background:var(--hyw-surface);color:var(--hyw-muted);font-size:11.5px;font-weight:600;line-height:1.8;white-space:nowrap}
+
+/* effects */
+.hyw-brands-widget.is-gray .hyw-brand-img{filter:grayscale(1)}
+.hyw-brands-widget.is-gray .hyw-brand-textmark span{opacity:.6}
+.hyw-brands-widget.is-gray.is-color-hover .hyw-brand:hover .hyw-brand-img,.hyw-brands-widget.is-gray.is-color-hover .hyw-carousel-spot .hyw-brand.is-active .hyw-brand-img{filter:none;opacity:1}
+.hyw-brands-widget.is-color-hover .hyw-brand:hover .hyw-brand-img,.hyw-brands-widget.is-color-hover .hyw-brand:hover .hyw-brand-textmark span{opacity:1}
+@media (hover:hover){.hyw-brands-widget.is-scale-hover .hyw-brand:hover .hyw-brand-media{transform:scale(var(--hyw-logo-scale))}}
+.hyw-brands-widget.is-3d .hyw-grid,.hyw-brands-widget.is-3d .hyw-carousel-viewport{perspective:900px}
+.hyw-brands-widget.is-3d [data-hyw-tilt]{transform:rotateX(var(--hyw-rx,0deg)) rotateY(var(--hyw-ry,0deg));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease,border-color .3s ease}
+.hyw-brands-widget.is-3d [data-hyw-tilt].is-tilting{transition:transform .1s linear,box-shadow .3s ease;box-shadow:0 22px 44px rgba(20,25,35,.16)}
+.hyw-brands-widget.is-3d [data-hyw-tilt] .hyw-brand-media{transform:translateZ(26px)}
+.hyw-brands-widget.has-edge-fade .hyw-carousel-viewport{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+
+/* ---------- 1. grid ---------- */
+.hyw-brand-grid{align-items:stretch}
+
+/* ---------- 2. carousel / 7. grayscale spotlight ---------- */
+.hyw-carousel-spot .hyw-brand{border-color:transparent;background-color:transparent;opacity:.42;transform:scale(.84)}
+.hyw-carousel-spot .hyw-brand.is-active{opacity:1;transform:scale(1.1)}
+.hyw-carousel-spot .hyw-carousel-viewport{padding-block:16px;margin-block:-16px}
+.hyw-brand-caption{min-height:1.8em;margin-top:14px;font-size:15px;font-weight:800;line-height:1.8;text-align:center;letter-spacing:.01em}
+
+/* ---------- 3. slider (one brand per slide) ---------- */
+.hyw-brand-slide{display:flex;flex-wrap:wrap;align-items:stretch;overflow:hidden;border:1px solid var(--hyw-line);border-radius:24px;background:#fff}
+.hyw-brand-stage{display:grid;place-items:center;flex:1 1 280px;min-height:clamp(180px,24vw,320px);padding:clamp(22px,4vw,56px);background:radial-gradient(circle at 50% 40%,#fff,var(--hyw-surface))}
+.hyw-brand-slide .hyw-brand-media{aspect-ratio:auto}
+.hyw-brand-slide .hyw-brand-img{--hyw-logo-h:140px;--hyw-logo-w:70%}
+.hyw-brand-slide .hyw-brand-textmark span{font-size:clamp(22px,3vw,40px)}
+.hyw-brand-info{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;flex:1.2 1 300px;min-width:0;padding:clamp(20px,3.6vw,52px)}
+.hyw-widget .hyw-brand-title{margin:0;padding:0;font-size:inherit;line-height:1.5;color:inherit}
+.hyw-brand-slide .hyw-brand-name{font-size:clamp(20px,2.8vw,34px);font-weight:900;text-align:start}
+.hyw-brand-desc{margin:0;color:var(--hyw-muted);font-size:14px;line-height:2}
+.hyw-brand-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 20px;border:1px solid transparent;border-radius:999px;background-color:var(--hyw-ink);color:#fff;font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background-color .2s,color .2s,gap .25s}
+.hyw-brand-btn:hover{background-color:var(--hyw-accent);color:var(--hyw-on-accent);gap:12px}
+
+/* ---------- 4. infinite logo marquee ---------- */
+.hyw-marquee-rows{display:grid;gap:14px}
+.hyw-marquee .hyw-brand-logo{padding:12px}
+.hyw-marquee.is-static .hyw-carousel-viewport{overflow-x:auto;scrollbar-width:none}
+.hyw-marquee .hyw-carousel-track{will-change:transform}
+
+/* ---------- 5. minimal list ---------- */
+.hyw-brand-list{display:grid;grid-template-columns:repeat(var(--hyw-cols),minmax(0,1fr));gap:0 var(--hyw-gap,28px);margin:0;padding:0;list-style:none}
+.hyw-brands-list{--hyw-cols:1}
+@media (min-width:768px){.hyw-brands-list{--hyw-cols:2}}
+@media (min-width:1025px){.hyw-brands-list{--hyw-cols:3}}
+.hyw-brand-list>li{margin:0;padding:0;border-bottom:1px solid var(--hyw-line)}
+.hyw-brand-line{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 2px;transition:padding .25s ease,color .2s}
+a.hyw-brand-line:hover{padding-inline-start:10px;color:var(--hyw-accent)}
+.hyw-brand-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px}
+.hyw-brand-mark .hyw-brand-img{max-width:100%;max-height:100%}
+.hyw-brand-line .hyw-brand-name{font-size:14.5px;text-align:start}
+.hyw-brand-leader{flex:1 1 auto;min-width:12px;height:0;border-bottom:1px dotted currentColor;opacity:.3}
+.hyw-brand-go{display:grid;place-items:center;flex:0 0 auto;opacity:0;transform:translateX(6px);transition:opacity .25s,transform .25s}
+.hyw-widget[dir=rtl] .hyw-brand-go{transform:translateX(-6px)}
+a.hyw-brand-line:hover .hyw-brand-go{opacity:1;transform:none}
+div.hyw-brand-line .hyw-brand-go{display:none}
+
+/* ---------- 6. featured cards ---------- */
+.hyw-brands-cards{--hyw-cols:1}
+@media (min-width:600px){.hyw-brands-cards{--hyw-cols:2}}
+@media (min-width:1025px){.hyw-brands-cards{--hyw-cols:4}}
+.hyw-brand-card{overflow:hidden}
+.hyw-brand-plate{display:grid;place-items:center;padding:clamp(18px,2.6vw,30px);background:linear-gradient(160deg,var(--hyw-surface),#fff);border-bottom:1px solid var(--hyw-line)}
+.hyw-brand-card .hyw-brand-media{aspect-ratio:var(--hyw-logo-ratio)}
+.hyw-brand-card .hyw-brand-name{font-size:16px;font-weight:800;text-align:start}
+.hyw-brand-card .hyw-brand-desc{font-size:13px;line-height:1.9}
+.hyw-brand-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
+.hyw-brand-card .hyw-brand-btn{min-height:36px;padding:0 14px;font-size:12.5px}
